@@ -15,7 +15,6 @@ These keys do something different from what `:Tutor` or any Vim tutorial describ
 | `<leader>x{motion}` | n, x | none | cut: delete and copy to clipboard (`<leader>xiw`, visual `<leader>x`) | `lua/config/remap.lua` |
 | `<leader>xx` | n | none | cut line | `lua/config/remap.lua` |
 | `<leader>X` | n | none | cut to end of line | `lua/config/remap.lua` |
-| `p`, `P` | n | `p` puts after the cursor or below the line, `P` before or above | swapped: `p` puts before or above, `P` after or below | `lua/config/remap.lua` |
 | `{count}j`, `{count}k` | n, x | move, not recorded as a jump | counts above 1 are added to the jumplist, so `<C-o>` returns to the start | `lua/config/remap.lua` |
 | `<C-p>` | n | line up | find files (telescope) | `after/plugin/telescope.lua` |
 | `<C-a>`, `<C-e>` | n, x | increment number, scroll down a line | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/remap.lua` |
