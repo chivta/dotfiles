@@ -21,7 +21,7 @@ vim.keymap.set("n", "p", "P", { desc = "Put before" })
 vim.keymap.set("n", "P", "p", { desc = "Put after" })
 
 -- j/k with a count above 1 (12j, 5k) are added to the jumplist, so <C-o>
--- returns to where they started. hardtime wraps these maps and calls them.
+-- returns to where they started.
 local function counted_jump(key)
   return function()
     return (vim.v.count > 1 and "m'" .. vim.v.count or "") .. key
