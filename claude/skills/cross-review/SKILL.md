@@ -1,15 +1,15 @@
 ---
-name: codex-review
-description: Review the branch diff against its parent branch with two parallel Codex gpt-6.1-sol runs, one for code quality and one for business correctness against the Jira tickets.
+name: cross-review
+description: Review the branch diff against its parent branch with Codex gpt-6.1-sol and Antigravity gemini-4-neon-xhigh in parallel, each reviewing code quality and business correctness against the Jira tickets.
 argument-hint: "[JIRA-KEY...] [base-branch]"
 disable-model-invocation: true
 ---
 
-# Codex review
+# Cross review
 
 Arguments: $ARGUMENTS. Jira keys and a base branch, both optional.
 
-Two Codex runs review the same diff in parallel. The code review never sees the tickets, so it judges the code on its own terms. The business review gets the whole ticket context in its prompt, because Codex has no Jira access and knows only what the prompt carries.
+Codex and Antigravity each run the same two reviews of the same diff, four runs in parallel. They are different model families with different blind spots, so a finding both raise is the strongest signal this review gives, and a finding only one raises is a lead to verify. The code review never sees the tickets, so it judges the code on its own terms. The business review gets the whole ticket context in its prompt, because the reviewers know only what the prompt carries.
 
 ## 1. Pin the diff
 
@@ -34,16 +34,24 @@ Fetch with the Atlassian tools, `view: "evidence"`, and collect:
 
 Stop one hop from the tickets: links of linked issues aren't followed. Paste everything verbatim, comments in chronological order with author and date, because later comments often change the requirements and a summary drops the details this review exists to check.
 
-## 3. Run Codex
+## 3. Run the reviews
 
-Both runs go through the Codex plugin's companion runtime, which tracks them as jobs visible in `/codex:status` and `/codex:result`. In a new directory under the scratchpad, write `code-prompt.md` and `business-prompt.md` from the templates below, filling `<BASE>`, `<SHA>` and the context. Start both runs from the repo root with Bash `run_in_background: true`:
+In a new directory under the scratchpad, write `code-prompt.md` and `business-prompt.md` from the templates below, filling `<BASE>`, `<SHA>` and the context. Start all four runs from the repo root, each in its own Bash call with `run_in_background: true`. Each takes several minutes and you are notified when it exits. stdout holds only the reviewer's final message and stderr its progress; on a non-zero exit or an empty stdout file, report the tail of the log instead of that review.
+
+Codex runs go through the Codex plugin's companion runtime, which tracks them as jobs visible in `/codex:status` and `/codex:result`. Without `--write` a task runs in a read-only sandbox. If the companion reports Codex missing or unauthenticated, tell the user to run `/codex:setup`.
 
 ```
 companion=$(ls -d ~/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs | sort -V | tail -1)
-node "$companion" task --model gpt-6.1-sol --effort high --prompt-file <dir>/code-prompt.md > <dir>/code.md 2> <dir>/code.log
+node "$companion" task --model gpt-6.1-sol --effort high --prompt-file <dir>/code-prompt.md > <dir>/codex-code.md 2> <dir>/codex-code.log
 ```
 
-and the same with `business` in place of `code`. Without `--write` the task runs in a read-only sandbox. Each run takes several minutes and you are notified when it exits. stdout holds only Codex's final message and stderr its progress; on a non-zero exit or an empty stdout file, report the tail of the log instead of that review. If the companion reports Codex missing or unauthenticated, tell the user to run `/codex:setup`.
+Antigravity runs go through `agy -p`, whose headless mode denies every file write because it can't ask for permission, so the run stays read-only. If it reports a missing login, tell the user to run `agy` once interactively to sign in.
+
+```
+agy -p "$(cat <dir>/code-prompt.md)" --model gemini-4-neon-xhigh > <dir>/agy-code.md 2> <dir>/agy-code.log
+```
+
+Run each command once more with `business` in place of `code`.
 
 `code-prompt.md`:
 
@@ -93,4 +101,4 @@ No summary of the diff.
 
 ## 4. Report
 
-Codex is sometimes wrong, so open each finding's path:line and drop the ones that don't hold. Report two sections, Code and Business, most severe first, each finding with its `path:line`; from the business checklist keep only partial, missing and unnecessary items, and pass the open questions and prompt additions on as they are. Leave the code unchanged; the user picks what to fix.
+Merge each section's two reviews: a finding both reviewers raise about the same `path:line` and problem is one finding marked `both`; every other finding is marked `codex` or `agy`. Either reviewer is sometimes wrong, so open each single-reviewer finding's path:line and drop the ones that don't hold. Report two sections, Code and Business, `both` findings first, then the rest, most severe first within each group, each finding with its `path:line` and mark; from the business checklists keep only partial, missing and unnecessary items, and pass the open questions and prompt additions of both reviewers on, merging duplicates. Leave the code unchanged; the user picks what to fix.

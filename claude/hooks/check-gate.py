@@ -27,6 +27,10 @@ HUNK_HEADER_PREFIX = "@@"
 
 CODEX_MARKER = "codex-companion.mjs"
 CODEX_CHECK = "codex"
+AGY_MARKER = "agy -p"
+AGY_CHECK = "agy"
+REVIEW_PROMPTS = ("code-prompt.md", "business-prompt.md")
+CROSS_REVIEW = "`~/.claude/skills/cross-review/SKILL.md`"
 COMMAND_PREFIX = "<command-"
 COMMAND_NAME = re.compile(r"<command-name>/([^<\s]+)</command-name>")
 CHECKS = [
@@ -34,7 +38,8 @@ CHECKS = [
     ("code-review", "`/code-review`"),
     ("security-review", "`/security-review`"),
     ("run", "`/run`"),
-    (CODEX_CHECK, "the Codex review (`~/.claude/skills/codex-review/SKILL.md`)"),
+    (CODEX_CHECK, f"the cross review's Codex runs ({CROSS_REVIEW})"),
+    (AGY_CHECK, f"the cross review's Antigravity runs ({CROSS_REVIEW})"),
 ]
 
 ASYNC_LAUNCH_STATUSES = {"async_launched", "forked"}
@@ -166,8 +171,12 @@ def checks_in_line(line):
             tool_input = block.get("input") or {}
             if block.get("name") == "Skill":
                 found.add(skill_check(tool_input.get("skill") or ""))
-            elif block.get("name") == "Bash" and CODEX_MARKER in (tool_input.get("command") or ""):
-                found.add(CODEX_CHECK)
+            elif block.get("name") == "Bash":
+                command = tool_input.get("command") or ""
+                if CODEX_MARKER in command:
+                    found.add(CODEX_CHECK)
+                elif AGY_MARKER in command and any(prompt in command for prompt in REVIEW_PROMPTS):
+                    found.add(AGY_CHECK)
     return found
 
 
@@ -181,11 +190,11 @@ def recorded_checks(lines):
     return found
 
 
-# Subagents, forked skills and background Codex runs report back through task notifications, so a stop while one
-# is still out is a wait for its report, not the end of a round. Other background shells, such as dev servers, can
-# outlive the round and don't count.
+# Subagents, forked skills and background Codex and Antigravity runs report back through task notifications, so a
+# stop while one is still out is a wait for its report, not the end of a round. Other background shells, such as dev
+# servers, can outlive the round and don't count.
 def background_work_pending(lines):
-    codex_tool_uses = set()
+    reviewer_tool_uses = set()
     launched = set()
     finished = set()
     for line in lines:
@@ -202,16 +211,16 @@ def background_work_pending(lines):
                     block.get("type") == "tool_use"
                     and block.get("name") == "Bash"
                     and tool_input.get("run_in_background")
-                    and CODEX_MARKER in (tool_input.get("command") or "")
+                    and any(marker in (tool_input.get("command") or "") for marker in (CODEX_MARKER, AGY_MARKER))
                 ):
-                    codex_tool_uses.add(block.get("id"))
+                    reviewer_tool_uses.add(block.get("id"))
         result = entry.get("toolUseResult")
         if entry.get("type") != "user" or not isinstance(result, dict):
             continue
         if result.get("agentId") and result.get("status") in ASYNC_LAUNCH_STATUSES:
             launched.add(result["agentId"])
         elif result.get("backgroundTaskId") and isinstance(content, list):
-            if any(block.get("tool_use_id") in codex_tool_uses for block in content if isinstance(block, dict)):
+            if any(block.get("tool_use_id") in reviewer_tool_uses for block in content if isinstance(block, dict)):
                 launched.add(result["backgroundTaskId"])
         elif result.get("task_id") and str(result.get("message", "")).startswith(STOPPED_TASK_PREFIX):
             finished.add(result["task_id"])

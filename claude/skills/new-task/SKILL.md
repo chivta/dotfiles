@@ -96,9 +96,9 @@ After the trim, run five checks on the branch in this order, fixing what each on
 1. the `simplify` skill;
 2. the `code-review` skill with `high --fix`;
 3. the `security-review` skill;
-4. the Codex review: follow `~/.claude/skills/codex-review/SKILL.md` with the plan's Base as the base branch; the business review's context is the task in the user's words and the pages it links, verbatim. That skill leaves fixes to the user; here you fix its findings yourself;
+4. the cross review: follow `~/.claude/skills/cross-review/SKILL.md` with the plan's Base as the base branch; the business review's context is the task in the user's words and the pages it links, verbatim. That skill leaves fixes to the user; here you fix its findings yourself;
 5. the `run` skill, to see the change working.
 
 Fix every finding that holds. A finding that asks for behaviour no requirement in the plan names goes into the final report instead of the code, and so does each finding you dismiss, with the reason. Then rerun Done. `~/.claude/hooks/check-gate.py` blocks the hand-back until all five have run in this round.
 
-The final report is where the user's attention comes back, so it carries everything they need to decide on: what each check found and what was fixed, the dismissed findings, what the trim left open, and the Codex review's open questions.
+The final report is where the user's attention comes back, so it carries everything they need to decide on: what each check found and what was fixed, the dismissed findings, what the trim left open, and the cross review's open questions.
