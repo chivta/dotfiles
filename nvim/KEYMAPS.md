@@ -75,7 +75,7 @@ Neovim 0.12 defaults, not remapped. Active in any buffer with a language server 
 | `grx` | n | run code lens (Go: run test, go mod tidy, go generate) |
 | `gO` | n | document symbols |
 | `<C-]>` | n | go to definition, `<C-o>` jumps back |
-| `<C-s>` | i | signature help |
+| `<C-s>` | i | toggle signature help (blink, `after/plugin/blink.lua`) |
 | `]d`, `[d` | n | next, previous diagnostic |
 | `<leader>uh` | n | toggle inlay hints (custom, `after/plugin/lsp.lua`) |
 
@@ -93,7 +93,6 @@ Keys follow VSCode. `<Tab>` tries each action in order: accept the menu item, ju
 | `<C-space>` | i | open completion menu | blink enter preset |
 | `<C-e>` | i | close menu | blink enter preset |
 | `<C-b>`, `<C-f>` | i | scroll docs popup | blink enter preset |
-| `<C-k>` | i | signature help | blink enter preset |
 | `<S-Tab>` | i | previous snippet placeholder | blink enter preset |
 
 ## Git

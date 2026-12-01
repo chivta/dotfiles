@@ -2,9 +2,9 @@
 -- Keys follow VSCode on top of the "enter" preset: <Tab> or <CR> accepts the
 -- menu item, <Up>/<Down> select, <C-space> opens, <C-e> closes. With no menu
 -- open, <Tab> jumps snippet placeholders, then inserts a tab. Vim keys stay
--- too: <C-n>/<C-p> select, <C-y> accept, <C-b>/<C-f> scroll docs, <C-k>
--- signature help. LSP capabilities are picked up automatically through
--- vim.lsp.config on 0.11+.
+-- too: <C-n>/<C-p> select, <C-y> accept, <C-b>/<C-f> scroll docs. <C-s>
+-- toggles signature help; <C-k> is left to Cmd+Delete (remap.lua). LSP
+-- capabilities are picked up automatically through vim.lsp.config on 0.11+.
 require("blink.cmp").setup({
   keymap = {
     preset = "enter",
@@ -19,6 +19,8 @@ require("blink.cmp").setup({
       "fallback",
     },
     ["<C-y>"] = { "select_and_accept", "fallback" },
+    ["<C-k>"] = false,
+    ["<C-s>"] = { "show_signature", "hide_signature", "fallback" },
   },
   completion = { documentation = { auto_show = true } },
   signature = { enabled = true },
