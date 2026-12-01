@@ -28,8 +28,8 @@ DIFFT_VERSION="0.72.0"
 DIFFT_DIR="$HOME/.local/share/difftastic"
 DIFFT_URL="https://github.com/Wilfred/difftastic/releases/download/$DIFFT_VERSION/difft-$DIFFT_VERSION-x86_64-unknown-linux-gnu.tar.gz"
 SHARED_CONFIGS="bash kitty nvim git tmux"
-# Codex and pi read the same instructions and skills as Claude Code
-AGENT_HOMES="$HOME/.codex $HOME/.pi/agent"
+# Codex, pi and agy read the same instructions and skills as Claude Code
+AGENT_HOMES="$HOME/.codex $HOME/.pi/agent $HOME/.gemini/config"
 
 missing=""
 for cmd in git curl tar python3 jq; do
@@ -62,8 +62,9 @@ link bash/.bash_profile "$HOME/.bash_profile"
 # hosts.yml next to it holds the auth token, so only the config is linked
 link gh/config.yml "$HOME/.config/gh/config.yml"
 
-# Only these entries are linked, the rest of ~/.claude, ~/.codex and ~/.pi/agent
-# is runtime state the agents write themselves. settings.json stays per-machine.
+# Only these entries are linked, the rest of ~/.claude, ~/.codex, ~/.pi/agent
+# and ~/.gemini/config is runtime state the agents write themselves.
+# Per-machine settings and MCP/auth configs stay outside the repo.
 link claude/CLAUDE.md "$HOME/.claude/CLAUDE.md"
 link claude/skills "$HOME/.claude/skills"
 link claude/hooks "$HOME/.claude/hooks"
