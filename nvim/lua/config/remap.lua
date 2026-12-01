@@ -29,3 +29,10 @@ local function counted_jump(key)
 end
 vim.keymap.set({ "n", "x" }, "j", counted_jump("j"), { expr = true, desc = "Down, counted moves are jumps" })
 vim.keymap.set({ "n", "x" }, "k", counted_jump("k"), { expr = true, desc = "Up, counted moves are jumps" })
+
+-- kitty sends readline bytes for mac line-editing chords (kitty/macos.conf):
+-- Cmd+Left/Right -> <C-a>/<C-e>, Cmd+Delete -> <C-k>. vim-rsi covers insert and
+-- command-line mode; these cover the rest, so Cmd+Left never increments a number.
+vim.keymap.set({ "n", "x" }, "<C-a>", "^", { desc = "Start of line (Cmd+Left)" })
+vim.keymap.set({ "n", "x" }, "<C-e>", "$", { desc = "End of line (Cmd+Right)" })
+vim.keymap.set("i", "<C-k>", "<C-o>D", { desc = "Delete to end of line (Cmd+Delete)" })

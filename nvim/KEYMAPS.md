@@ -18,6 +18,7 @@ These keys do something different from what `:Tutor` or any Vim tutorial describ
 | `p`, `P` | n | `p` puts after the cursor or below the line, `P` before or above | swapped: `p` puts before or above, `P` after or below | `lua/config/remap.lua` |
 | `{count}j`, `{count}k` | n, x | move, not recorded as a jump | counts above 1 are added to the jumplist, so `<C-o>` returns to the start | `lua/config/remap.lua` |
 | `<C-p>` | n | line up | find files (telescope) | `after/plugin/telescope.lua` |
+| `<C-a>`, `<C-e>` | n, x | increment number, scroll down a line | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/remap.lua` |
 | `-` | n | line up, first non-blank | open parent directory (oil) | `after/plugin/oil.lua` |
 
 Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longer swaps characters. Move text with `<leader>xx` then `p`. In visual mode `p` replaces the selection and copies the replaced text, while `P` keeps the clipboard.
@@ -31,6 +32,20 @@ Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longe
 | `<leader>pw` | n, x | grep word under cursor or selection (telescope) | `after/plugin/telescope.lua` |
 | `<leader>pv`, `-` | n | file explorer (oil), edit the listing then `:w` to apply | `lua/config/remap.lua`, `after/plugin/oil.lua` |
 | `<leader>o` | n | append line at end of file and insert | `init.lua` |
+
+## Mac line editing
+
+kitty turns these chords into readline keys (`kitty/macos.conf`, `kitty/kitty.conf`). vim-rsi maps them in insert and command-line mode, including the telescope prompt.
+
+| Chord | Sends | Insert, command line | Normal, visual |
+|---|---|---|---|
+| Cmd+Left, Cmd+Right | `<C-a>`, `<C-e>` | start, end of line (vim-rsi) | start, end of line (`lua/config/remap.lua`) |
+| Option+Left, Option+Right | `<M-b>`, `<M-f>` | word back, forward (vim-rsi) | `b`, `w` |
+| Option+Backspace | `<M-BS>` | delete word before cursor (vim-rsi) | none |
+| Cmd+Backspace | `<C-u>` | delete to start of line (stock Vim) | half page up |
+| Cmd+Delete | `<C-k>` | delete to end of line (`lua/config/remap.lua`) | none |
+
+vim-rsi also maps `<C-b>`, `<C-f>` (char left, right) and `<C-d>`, `<M-d>` (delete char, word forward) in insert mode. The original insert-mode `<C-a>` is on `<C-x><C-a>`.
 
 ## Telescope
 

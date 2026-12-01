@@ -4,6 +4,12 @@
 -- workspace symbols, <leader>fr resume last picker, <leader>fb buffers.
 local builtin = require("telescope.builtin")
 
+-- Frees <C-u> in the prompt so Cmd+Backspace (kitty sends <C-u>) clears it
+-- instead of scrolling the preview.
+require("telescope").setup({
+  defaults = { mappings = { i = { ["<C-u>"] = false } } },
+})
+
 vim.keymap.set("n", "<leader>fh", builtin.help_tags, { desc = "Find help" })
 vim.keymap.set("n", "<leader>fk", builtin.keymaps, { desc = "Find keymaps" })
 vim.keymap.set("n", "<leader>fd", builtin.diagnostics, { desc = "Find diagnostics" })
