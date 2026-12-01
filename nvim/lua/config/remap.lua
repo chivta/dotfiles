@@ -36,3 +36,11 @@ vim.keymap.set({ "n", "x" }, "k", counted_jump("k"), { expr = true, desc = "Up, 
 vim.keymap.set({ "n", "x" }, "<C-a>", "^", { desc = "Start of line (Cmd+Left)" })
 vim.keymap.set({ "n", "x" }, "<C-e>", "$", { desc = "End of line (Cmd+Right)" })
 vim.keymap.set("i", "<C-k>", "<C-o>D", { desc = "Delete to end of line (Cmd+Delete)" })
+
+-- Leaving insert mode keeps the cursor on the character it was in front of,
+-- like VSCode, instead of stepping one character back. `^ is where insert
+-- mode stopped.
+vim.api.nvim_create_autocmd("InsertLeave", {
+  group = vim.api.nvim_create_augroup("KeepCursorOnInsertLeave", { clear = true }),
+  command = "normal! `^",
+})

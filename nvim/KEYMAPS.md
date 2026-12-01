@@ -19,6 +19,7 @@ These keys do something different from what `:Tutor` or any Vim tutorial describ
 | `{count}j`, `{count}k` | n, x | move, not recorded as a jump | counts above 1 are added to the jumplist, so `<C-o>` returns to the start | `lua/config/remap.lua` |
 | `<C-p>` | n | line up | find files (telescope) | `after/plugin/telescope.lua` |
 | `<C-a>`, `<C-e>` | n, x | increment number, scroll down a line | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/remap.lua` |
+| `<Esc>` leaving insert | i | cursor steps one character back | cursor stays on the character it was in front of | `lua/config/remap.lua` |
 | `-` | n | line up, first non-blank | open parent directory (oil) | `after/plugin/oil.lua` |
 
 Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longer swaps characters. Move text with `<leader>xx` then `p`. In visual mode `p` replaces the selection and copies the replaced text, while `P` keeps the clipboard.
