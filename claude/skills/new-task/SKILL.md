@@ -71,7 +71,7 @@ Base: `<the base from step 3>`
 - `<path from the repo root>` — R1
 ````
 
-Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included. `~/.claude/hooks/scope-gate.py` reads that section and blocks Edit and Write on any other file in the worktree, so keep its `` - `path` `` line format; `~/.claude/hooks/check-gate.py` reads the Base line.
+Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included. `~/.claude/hooks/check-gate.py` reads the Base line.
 
 After the explanation, cross-check the plan with Antigravity: a different model family catches requirements the plan misreads while fixing them still costs only a plan edit. In a new directory under the scratchpad, write `plan-prompt.md` from the template below, then run from the new directory with Bash `run_in_background: true`; headless `agy` denies every file write, so it reads the code and changes nothing:
 
@@ -121,7 +121,7 @@ When the new directory isn't the session's own, the message that hands control b
 
 Once the plan is settled, approved by the user or passed through step 7 without a stop, write its tests first and run them to see them fail, then write the code that makes them pass. Building is done when every command under Done passes: show the commands with their output and write no more code for the plan.
 
-When a requirement turns out to need a file outside Files, add the file there with the requirement it serves; the hook always allows edits to the plan itself. A file no requirement needs stays untouched, however much it invites improvement.
+When a requirement turns out to need a file outside Files, add the file there with the requirement it serves. A file no requirement needs stays untouched, however much it invites improvement.
 
 ## 9. Trim
 
