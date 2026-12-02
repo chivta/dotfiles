@@ -41,7 +41,7 @@ The session name becomes the kitty tab title, so it has to be readable in a narr
 
 ## 6. Explain
 
-Invoke the `explain` skill on the task, reading the code in the new directory. Answer in chat.
+Explain the task, reading the code in the new directory. Answer in chat.
 
 ## 7. Plan the scope
 
