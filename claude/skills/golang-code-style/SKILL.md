@@ -1,6 +1,6 @@
 ---
 name: golang-code-style
-description: Go/Golang code style — dependency wiring, if statements, comments, and when to split a function. Use whenever writing, reviewing, or refactoring Go code.
+description: Go/Golang code style — dependency wiring, if statements, and when to split a function. Use whenever writing, reviewing, or refactoring Go code.
 ---
 
 # Go style
@@ -22,14 +22,9 @@ if err != nil {
 
 Never `if site, err := siteRepository.GetSite(ctx, siteID); err != nil {`. On its own line the call reads as a step of the flow, and its results stay in scope for the code after the check. A single-value init such as `if err := cleanenv.ReadEnv(&cfg); err != nil` is fine.
 
-## Comments
-
-- NEVER WRITE COMMENTS unless logic is impossible to be understood from the code itself.
-- Keep existing comments and docs up to date with code changes. If any changes obsolete a comment or doc, update it.
-
 ## Locality of behaviour over short functions
 
-When logic reads as one flow — get data, parse it, normalize it, act on it — split it only at step boundaries: an extracted function holds one whole step, such as resolving sites into distributions, and the caller lists the steps in the order they run. Keep functions within `funlen` by splitting at the next step boundary. A helper that does a piece of a step makes the reviewer jump between definitions and rebuild the order in their head, so create one only when it has several callers, like `splitList` with three; a piece with one caller, like parsing the site IDs of one flag, stays inline at that caller.
+When logic reads as one flow — get data, parse it, normalize it, act on it — split it only at step boundaries: an extracted function holds one whole step, such as resolving sites into distributions, and the caller lists the steps in the order they run. Keep functions within `funlen` by splitting at the next step boundary, never by extracting a piece of a step.
 
 A CLI that invalidates CloudFront distributions, given directly or looked up by site ID or domain. Before, the flow is scattered across helpers of a few lines each:
 
