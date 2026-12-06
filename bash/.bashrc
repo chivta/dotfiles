@@ -206,3 +206,10 @@ if command -v fzf >/dev/null 2>&1; then
     eval "$(fzf --bash)"
 fi
 source ~/.local/share/zitty/current/zitty-bashrc.bash
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/arvlas/.local/bin:$PATH"
+
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"

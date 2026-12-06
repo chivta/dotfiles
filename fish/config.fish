@@ -33,3 +33,7 @@ if status is-interactive
         fzf --fish | source
     end
 end
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/arvlas/.local/bin" $PATH
