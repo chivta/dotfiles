@@ -1,6 +1,6 @@
 ---
 name: new-task
-description: Start a development task in any project from a description: branch it from its fresh base, explain it, plan the scope and cross-check it, then implement, trim and check against that plan.
+description: Start a development task in any project from a description: branch it from its fresh base, explain it, plan the scope, then implement, trim and check against that plan.
 argument-hint: "[-r|-y] <task description>"
 disable-model-invocation: true
 ---
@@ -73,43 +73,7 @@ Base: `<the base from step 3>`
 
 Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included. `~/.claude/hooks/check-gate.py` reads the Base line.
 
-After the explanation, cross-check the plan with Antigravity: a different model family catches requirements the plan misreads while fixing them still costs only a plan edit. In a new directory under the scratchpad, write `plan-prompt.md` from the template below, then run from the new directory with Bash `run_in_background: true`; headless `agy` denies every file write, so it reads the code and changes nothing:
-
-```
-agy -p "$(cat <dir>/plan-prompt.md)" --model gemini-4-neon-xhigh > <dir>/plan-review.md 2> <dir>/plan-review.log
-```
-
-On a non-zero exit or an empty stdout file, keep the log tail for the user and go on without the cross-check. Otherwise apply to the plan each finding that holds against the task and the code, and settle each open question the code answers.
-
-`plan-prompt.md`:
-
-```xml
-<task>
-A coding agent wrote the plan below for the task below, before writing any code. Read the repository as needed to judge the plan; change nothing.
-Check the plan against the task: requirements the task asks for that the plan misses or misreads, plan requirements the task doesn't ask for, tests that would already pass before the change or don't assert their requirement, and files the change will need that Files leaves out.
-Then list the open questions: every place the plan assumes something that neither the task nor the code settles.
-</task>
-
-<task_context>
-<the task in the user's words and the pages it links, verbatim>
-</task_context>
-
-<plan>
-<the plan file, verbatim>
-</plan>
-
-<grounding_rules>
-Quote the task or the plan line behind every finding, and cite path:line where the code is the evidence. Label inferences as inferences.
-</grounding_rules>
-
-<structured_output_contract>
-1. Findings, each as: the quote — what is wrong — the concrete change to the plan.
-2. Open questions, each with the assumption the plan makes.
-No praise and no summary of the plan. If nothing is wrong and nothing is open, say so in one line.
-</structured_output_contract>
-```
-
-Then paste the whole plan into the chat and decide whether to stop. With `-r`, stop; with `-y`, go on; with neither, stop only when an open question is left, a place where the plan rests on an assumption that neither the task, the pages it links nor the code settles. To stop, list the open questions with the assumption the plan makes for each, ask the user to approve or change the plan, and give the branch and the directory. To go on, give the branch and the directory and continue with step 8 in the same turn.
+After the explanation, paste the whole plan into the chat and decide whether to stop. With `-r`, stop; with `-y`, go on; with neither, stop only when an open question is left, a place where the plan rests on an assumption that neither the task, the pages it links nor the code settles. To stop, list the open questions with the assumption the plan makes for each, ask the user to approve or change the plan, and give the branch and the directory. To go on, give the branch and the directory and continue with step 8 in the same turn.
 
 When the new directory isn't the session's own, the message that hands control back to the user, the plan approval or else the final report, tells them to run the command below themselves to move the session there, and prints it last in its own code block so it copies cleanly:
 

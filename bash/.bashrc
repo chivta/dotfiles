@@ -206,3 +206,7 @@ if command -v fzf >/dev/null 2>&1; then
     eval "$(fzf --bash)"
 fi
 source ~/.local/share/zitty/current/zitty-bashrc.bash
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/vlasenko.artem/.local/bin:$PATH"

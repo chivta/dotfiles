@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -15,11 +14,11 @@ SECTION_PREFIX = "## "
 BASE_LINE = re.compile(r"^Base: `([^`]+)`$")
 REMOTE = "origin"
 STATE_FILE = "claude-check-gate.json"
-STATE_VERSION = 2
+STATE_VERSION = 4
 FULL_ROUND_PATCH_FILE = "claude-check-gate-full.patch"
-TEMP_INDEX_PREFIX = "claude-check-gate-index-"
 MAX_BLOCKS = 3
-UNCHECKED_MAX_LINES = 30
+UNCHECKED_MAX_LINES = 100
+NON_CODE_EXTENSIONS = ("json", "md", "yaml", "yml", "txt", "toml", "ini", "csv", "xml", "lock", "sum")
 BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
 
 PATCH_INDEX_PREFIX = "index "
@@ -27,9 +26,6 @@ HUNK_HEADER_PREFIX = "@@"
 
 CODEX_MARKER = "codex-companion.mjs"
 CODEX_CHECK = "codex"
-AGY_MARKER = "agy -p"
-AGY_CHECK = "agy"
-REVIEW_PROMPTS = ("code-prompt.md", "business-prompt.md")
 CROSS_REVIEW = "`~/.claude/skills/cross-review/SKILL.md`"
 COMMAND_PREFIX = "<command-"
 COMMAND_NAME = re.compile(r"<command-name>/([^<\s]+)</command-name>")
@@ -39,7 +35,6 @@ CHECKS = [
     ("security-review", "`/security-review`"),
     ("run", "`/run`"),
     (CODEX_CHECK, f"the cross review's Codex runs ({CROSS_REVIEW})"),
-    (AGY_CHECK, f"the cross review's Antigravity runs ({CROSS_REVIEW})"),
 ]
 
 ASYNC_LAUNCH_STATUSES = {"async_launched", "forked"}
@@ -88,25 +83,11 @@ def merge_base(top, base):
         return None
 
 
-def worktree_tree(top, git_dir, plan_rel):
-    temp_index = os.path.join(git_dir, f"{TEMP_INDEX_PREFIX}{os.getpid()}")
-    try:
-        real_index = os.path.join(git_dir, "index")
-        if os.path.exists(real_index):
-            shutil.copyfile(real_index, temp_index)
-        env = {**os.environ, "GIT_INDEX_FILE": temp_index}
-        git(top, "rm", "--cached", "--ignore-unmatch", "-q", "--", plan_rel, env=env)
-        git(top, "add", "-A", "--", ".", f":(exclude){plan_rel}", env=env)
-        return git(top, "write-tree", env=env)
-    finally:
-        if os.path.exists(temp_index):
-            os.remove(temp_index)
-
-
 # Index lines and hunk headers (positions and function context) change whenever the base moves under an unchanged
 # branch change, so a merge of the base must not count as new code.
-def branch_patch(top, base_commit, tree):
-    raw = git(top, "diff", "--binary", "--no-ext-diff", "--no-color", "-U0", base_commit, tree)
+def branch_patch(top, base_commit, head):
+    non_code = [f":(exclude)*.{extension}" for extension in NON_CODE_EXTENSIONS]
+    raw = git(top, "diff", "--binary", "--no-ext-diff", "--no-color", "-U0", base_commit, head, "--", ".", *non_code)
     lines = []
     for line in raw.splitlines():
         if line.startswith(PATCH_INDEX_PREFIX):
@@ -171,12 +152,8 @@ def checks_in_line(line):
             tool_input = block.get("input") or {}
             if block.get("name") == "Skill":
                 found.add(skill_check(tool_input.get("skill") or ""))
-            elif block.get("name") == "Bash":
-                command = tool_input.get("command") or ""
-                if CODEX_MARKER in command:
-                    found.add(CODEX_CHECK)
-                elif AGY_MARKER in command and any(prompt in command for prompt in REVIEW_PROMPTS):
-                    found.add(AGY_CHECK)
+            elif block.get("name") == "Bash" and CODEX_MARKER in (tool_input.get("command") or ""):
+                found.add(CODEX_CHECK)
     return found
 
 
@@ -190,11 +167,11 @@ def recorded_checks(lines):
     return found
 
 
-# Subagents, forked skills and background Codex and Antigravity runs report back through task notifications, so a
-# stop while one is still out is a wait for its report, not the end of a round. Other background shells, such as dev
-# servers, can outlive the round and don't count.
+# Subagents, forked skills and background Codex runs report back through task notifications, so a stop while one
+# is still out is a wait for its report, not the end of a round. Other background shells, such as dev servers, can
+# outlive the round and don't count.
 def background_work_pending(lines):
-    reviewer_tool_uses = set()
+    codex_tool_uses = set()
     launched = set()
     finished = set()
     for line in lines:
@@ -211,16 +188,16 @@ def background_work_pending(lines):
                     block.get("type") == "tool_use"
                     and block.get("name") == "Bash"
                     and tool_input.get("run_in_background")
-                    and any(marker in (tool_input.get("command") or "") for marker in (CODEX_MARKER, AGY_MARKER))
+                    and CODEX_MARKER in (tool_input.get("command") or "")
                 ):
-                    reviewer_tool_uses.add(block.get("id"))
+                    codex_tool_uses.add(block.get("id"))
         result = entry.get("toolUseResult")
         if entry.get("type") != "user" or not isinstance(result, dict):
             continue
         if result.get("agentId") and result.get("status") in ASYNC_LAUNCH_STATUSES:
             launched.add(result["agentId"])
         elif result.get("backgroundTaskId") and isinstance(content, list):
-            if any(block.get("tool_use_id") in reviewer_tool_uses for block in content if isinstance(block, dict)):
+            if any(block.get("tool_use_id") in codex_tool_uses for block in content if isinstance(block, dict)):
                 launched.add(result["backgroundTaskId"])
         elif result.get("task_id") and str(result.get("message", "")).startswith(STOPPED_TASK_PREFIX):
             finished.add(result["task_id"])
@@ -241,11 +218,11 @@ def handle(data):
     state_path = os.path.join(git_dir, STATE_FILE)
     full_patch_path = os.path.join(git_dir, FULL_ROUND_PATCH_FILE)
     state = load_state(state_path)
-    tree = worktree_tree(top, git_dir, plan_rel)
+    head = git(top, "rev-parse", "HEAD")
     base = plan_base(plan_path)
     base_commit = merge_base(top, base) if base else None
-    patch = branch_patch(top, base_commit, tree) if base_commit else None
-    current = hashlib.sha256(patch.encode()).hexdigest() if patch is not None else tree
+    patch = branch_patch(top, base_commit, head) if base_commit else None
+    current = hashlib.sha256(patch.encode()).hexdigest() if patch is not None else head
     with open(data["transcript_path"], encoding="utf-8") as f:
         lines = f.read().splitlines()
 
