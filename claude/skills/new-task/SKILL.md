@@ -1,13 +1,13 @@
 ---
 name: new-task
 description: Start a development task in any project from a description: branch it from its fresh base, explain it, plan the scope, then implement, trim and check against that plan.
-argument-hint: <task description>
+argument-hint: "[-r|-y] <task description>"
 disable-model-invocation: true
 ---
 
 # New task
 
-Task, in the user's words: $ARGUMENTS. It is one task: one project, one branch.
+Task, in the user's words: $ARGUMENTS. It is one task: one project, one branch. A leading `-r` or `-y` is the plan-approval flag step 7 reads, not part of the task.
 
 ## 1. Read the task
 
@@ -41,11 +41,11 @@ The session name becomes the kitty tab title, so it has to be readable in a narr
 
 ## 6. Explain
 
-Invoke the `explain` skill on the task, reading the code in the new directory. Answer in chat.
+Explain the task, reading the code in the new directory. Answer in chat.
 
 ## 7. Plan the scope
 
-Write the plan to `.claude/<branch>.md` in the new directory. It is the scope the user approves before any code exists, so it holds only what the task asks for. It's a local file and stays out of every commit.
+Write the plan to `.claude/<branch>.md` in the new directory. It is the scope fixed before any code exists, so it holds only what the task asks for. It's a local file and stays out of every commit.
 
 ````markdown
 # <task summary>
@@ -71,9 +71,11 @@ Base: `<the base from step 3>`
 - `<path from the repo root>` — R1
 ````
 
-Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included. `~/.claude/hooks/scope-gate.py` reads that section and blocks Edit and Write on any other file in the worktree, so keep its `` - `path` `` line format; `~/.claude/hooks/check-gate.py` reads the Base line.
+Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included. `~/.claude/hooks/check-gate.py` reads the Base line.
 
-After the explanation, paste the whole plan into the chat and ask the user to approve or change it. Then give the branch and the directory. When that directory isn't the session's own, tell the user to run the command below themselves to move the session there, and print it last in its own code block so it copies cleanly:
+After the explanation, paste the whole plan into the chat and decide whether to stop. With `-r`, stop; with `-y`, go on; with neither, stop only when an open question is left, a place where the plan rests on an assumption that neither the task, the pages it links nor the code settles. To stop, list the open questions with the assumption the plan makes for each, ask the user to approve or change the plan, and give the branch and the directory. To go on, give the branch and the directory and continue with step 8 in the same turn.
+
+When the new directory isn't the session's own, the message that hands control back to the user, the plan approval or else the final report, tells them to run the command below themselves to move the session there, and prints it last in its own code block so it copies cleanly:
 
 ```
 /cd <absolute path of the new directory>
@@ -81,9 +83,9 @@ After the explanation, paste the whole plan into the chat and ask the user to ap
 
 ## 8. Implement
 
-After the user approves the plan, write its tests first and run them to see them fail, then write the code that makes them pass. Building is done when every command under Done passes: show the commands with their output and write no more code for the plan.
+Once the plan is settled, approved by the user or passed through step 7 without a stop, write its tests first and run them to see them fail, then write the code that makes them pass. Building is done when every command under Done passes: show the commands with their output and write no more code for the plan.
 
-When a requirement turns out to need a file outside Files, add the file there with the requirement it serves; the hook always allows edits to the plan itself. A file no requirement needs stays untouched, however much it invites improvement.
+When a requirement turns out to need a file outside Files, add the file there with the requirement it serves. A file no requirement needs stays untouched, however much it invites improvement.
 
 ## 9. Trim
 
@@ -96,9 +98,9 @@ After the trim, run five checks on the branch in this order, fixing what each on
 1. the `simplify` skill;
 2. the `code-review` skill with `high --fix`;
 3. the `security-review` skill;
-4. the Codex review: follow `~/.claude/skills/codex-review/SKILL.md` with the plan's Base as the base branch; the business review's context is the task in the user's words and the pages it links, verbatim. That skill leaves fixes to the user; here you fix its findings yourself;
+4. the cross review: follow `~/.claude/skills/cross-review/SKILL.md` with the plan's Base as the base branch; the business review's context is the task in the user's words and the pages it links, verbatim. That skill leaves fixes to the user; here you fix its findings yourself;
 5. the `run` skill, to see the change working.
 
 Fix every finding that holds. A finding that asks for behaviour no requirement in the plan names goes into the final report instead of the code, and so does each finding you dismiss, with the reason. Then rerun Done. `~/.claude/hooks/check-gate.py` blocks the hand-back until all five have run in this round.
 
-The final report is where the user's attention comes back, so it carries everything they need to decide on: what each check found and what was fixed, the dismissed findings, what the trim left open, and the Codex review's open questions.
+The final report is where the user's attention comes back, so it carries everything they need to decide on: what each check found and what was fixed, the dismissed findings, what the trim left open, the cross review's open questions, and the plan cross-check's log tail when it failed.
