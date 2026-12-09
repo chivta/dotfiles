@@ -13,6 +13,8 @@ vim.pack.add({
     "https://github.com/mason-org/mason.nvim",
     -- A release tag lets blink download its prebuilt Rust fuzzy matcher.
     { src = "https://github.com/saghen/blink.cmp", version = vim.version.range("1.*") },
+    -- blink's snippets source loads these on its own (cl -> console.log, ...).
+    "https://github.com/rafamadriz/friendly-snippets",
     "https://github.com/stevearc/conform.nvim",
     "https://github.com/mfussenegger/nvim-lint",
     "https://github.com/stevearc/oil.nvim",
