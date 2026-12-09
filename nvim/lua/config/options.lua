@@ -17,6 +17,31 @@ opt.undofile = true
 opt.updatetime = UPDATE_TIME_MS
 opt.confirm = true
 
+-- Leaving insert mode writes the file. :Q! undoes back to the state the file
+-- was opened in, writes that without formatting and quits; :Q just quits.
+local autosave = vim.api.nvim_create_augroup("AutoSave", { clear = true })
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+  group = autosave,
+  callback = function(args)
+    vim.b[args.buf].undo_seq_on_open = vim.fn.undotree(args.buf).seq_cur
+  end,
+})
+vim.api.nvim_create_autocmd("InsertLeave", {
+  group = autosave,
+  callback = function(args)
+    if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
+      vim.cmd("silent update")
+    end
+  end,
+})
+vim.api.nvim_create_user_command("Q", function(opts)
+  if opts.bang then
+    vim.cmd.undo(vim.b.undo_seq_on_open)
+    vim.cmd("silent noautocmd update")
+  end
+  vim.cmd.quit()
+end, { bang = true, desc = "Quit; with ! revert the file to how it was opened" })
+
 -- Yank and put use the system clipboard. Deletes skip it (see remap.lua).
 -- Over SSH that is the local terminal's clipboard via OSC 52, forced because
 -- unnamedplus turns off nvim's own OSC 52 detection.
