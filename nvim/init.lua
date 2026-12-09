@@ -19,6 +19,7 @@ vim.pack.add({
     "https://github.com/mfussenegger/nvim-lint",
     "https://github.com/stevearc/oil.nvim",
     "https://github.com/tpope/vim-rsi",
+    "https://github.com/windwp/nvim-autopairs",
     "https://github.com/HiPhish/rainbow-delimiters.nvim",
 })
 
