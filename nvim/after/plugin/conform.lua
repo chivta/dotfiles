@@ -21,7 +21,21 @@ for _, ft in ipairs(PRETTIER_FILETYPES) do
   formatters_by_ft[ft] = { "prettier" }
 end
 
+local INDENT_WIDTH = "4"
+
 require("conform").setup({
   formatters_by_ft = formatters_by_ft,
+  -- A project's own prettier/stylua config still wins over these defaults.
+  formatters = {
+    prettier = { prepend_args = { "--tab-width", INDENT_WIDTH, "--config-precedence", "prefer-file" } },
+    stylua = {
+      prepend_args = function(_, ctx)
+        if vim.fs.root(ctx.dirname, { "stylua.toml", ".stylua.toml" }) then
+          return {}
+        end
+        return { "--indent-type", "Spaces", "--indent-width", INDENT_WIDTH }
+      end,
+    },
+  },
   format_on_save = { timeout_ms = FORMAT_TIMEOUT_MS, lsp_format = "fallback" },
 })
