@@ -24,6 +24,19 @@ require("blink.cmp").setup({
   },
   completion = { documentation = { auto_show = true } },
   signature = { enabled = true },
-  sources = { default = { "lsp", "path", "snippets", "buffer" } },
+  sources = {
+    default = { "lsp", "path", "snippets", "buffer" },
+    -- friendly-snippets' TypeScript set lacks the JS basics (cl, log, ...).
+    providers = {
+      snippets = {
+        opts = {
+          extended_filetypes = {
+            typescript = { "javascript" },
+            typescriptreact = { "javascript" },
+          },
+        },
+      },
+    },
+  },
   fuzzy = { implementation = "prefer_rust_with_warning" },
 })
