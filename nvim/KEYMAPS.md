@@ -6,7 +6,7 @@ Leader is `<Space>`. Press it and wait, and which-key lists what follows.
 
 ## Changes to stock Vim behavior
 
-These keys do something different from what `:Tutor`, vim-be-good or any Vim tutorial describes.
+These keys do something different from what `:Tutor` or any Vim tutorial describes.
 
 | Keys | Mode | Stock Vim | This config | Defined in |
 |---|---|---|---|---|
@@ -15,14 +15,11 @@ These keys do something different from what `:Tutor`, vim-be-good or any Vim tut
 | `<leader>x{motion}` | n, x | none | cut: delete and copy to clipboard (`<leader>xiw`, visual `<leader>x`) | `lua/config/remap.lua` |
 | `<leader>xx` | n | none | cut line | `lua/config/remap.lua` |
 | `<leader>X` | n | none | cut to end of line | `lua/config/remap.lua` |
-| `p`, `P` | n | `p` puts after the cursor or below the line, `P` before or above | swapped: `p` puts before or above, `P` after or below | `lua/config/remap.lua` |
 | `{count}j`, `{count}k` | n, x | move, not recorded as a jump | counts above 1 are added to the jumplist, so `<C-o>` returns to the start | `lua/config/remap.lua` |
-| `<C-p>` | n | line up | find files (fff) | `after/plugin/fff.lua` |
-| `<C-e>` | n | scroll down one line | harpoon menu | `after/plugin/harpoon.lua` |
-| `<C-u>`, `<C-d>`, `<C-b>`, `<C-f>`, `zt`, `zz`, `zb` | n, x | jump instantly | same motion, animated (neoscroll) | `after/plugin/neoscroll.lua` |
+| `<C-p>` | n | line up | find files (telescope) | `after/plugin/telescope.lua` |
+| `<C-a>`, `<C-e>` | n, x | increment number, scroll down a line | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/remap.lua` |
+| `<Esc>` leaving insert | i | cursor steps one character back | cursor stays on the character it was in front of | `lua/config/remap.lua` |
 | `-` | n | line up, first non-blank | open parent directory (oil) | `after/plugin/oil.lua` |
-| `hjkl` repeats | n | move | blocked by hardtime after a few presses | `after/plugin/trainers.lua` |
-| arrow keys | n, x, o, i | move | disabled by hardtime (mouse and trackpad scrolling still work) | `after/plugin/trainers.lua` |
 
 Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longer swaps characters. Move text with `<leader>xx` then `p`. In visual mode `p` replaces the selection and copies the replaced text, while `P` keeps the clipboard.
 
@@ -30,16 +27,25 @@ Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longe
 
 | Keys | Mode | Action | Defined in |
 |---|---|---|---|
-| `<C-p>`, `<leader>pf` | n | find files (fff, frecency ranked) | `after/plugin/fff.lua` |
-| `<leader>ps` | n | grep project (fff) | `after/plugin/fff.lua` |
-| `<leader>pw` | n, x | grep word under cursor or selection (fff) | `after/plugin/fff.lua` |
-| `<C-l>` | fff picker | send matches (or the `<Tab>`-marked ones) to quickfix, then `]q` / `[q` walk them | `after/plugin/fff.lua` |
-| `<C-b>`, `<C-d>` | fff picker | scroll preview up / down (`<C-u>` stays delete-to-line-start, Cmd+Backspace in kitty) | `after/plugin/fff.lua` |
+| `<C-p>`, `<leader>pf` | n | find files (telescope) | `after/plugin/telescope.lua` |
+| `<leader>ps` | n | grep project (telescope) | `after/plugin/telescope.lua` |
+| `<leader>pw` | n, x | grep word under cursor or selection (telescope) | `after/plugin/telescope.lua` |
 | `<leader>pv`, `-` | n | file explorer (oil), edit the listing then `:w` to apply | `lua/config/remap.lua`, `after/plugin/oil.lua` |
-| `<leader>a` | n | pin current file to harpoon | `after/plugin/harpoon.lua` |
-| `<C-e>` | n | harpoon list, reorder or delete lines to edit it | `after/plugin/harpoon.lua` |
-| `<leader>1` to `<leader>4` | n | jump to harpoon slot | `after/plugin/harpoon.lua` |
 | `<leader>o` | n | append line at end of file and insert | `init.lua` |
+
+## Mac line editing
+
+kitty turns these chords into readline keys (`kitty/macos.conf`, `kitty/kitty.conf`). vim-rsi maps them in insert and command-line mode, including the telescope prompt.
+
+| Chord | Sends | Insert, command line | Normal, visual |
+|---|---|---|---|
+| Cmd+Left, Cmd+Right | `<C-a>`, `<C-e>` | start, end of line (vim-rsi) | start, end of line (`lua/config/remap.lua`) |
+| Option+Left, Option+Right | `<M-b>`, `<M-f>` | word back, forward (vim-rsi) | `b`, `w` |
+| Option+Backspace | `<M-BS>` | delete word before cursor (vim-rsi) | none |
+| Cmd+Backspace | `<C-u>` | delete to start of line (stock Vim) | half page up |
+| Cmd+Delete | `<C-k>` | delete to end of line (`lua/config/remap.lua`) | none |
+
+vim-rsi also maps `<C-b>`, `<C-f>` (char left, right) and `<C-d>`, `<M-d>` (delete char, word forward) in insert mode. The original insert-mode `<C-a>` is on `<C-x><C-a>`.
 
 ## Telescope
 
@@ -69,7 +75,7 @@ Neovim 0.12 defaults, not remapped. Active in any buffer with a language server 
 | `grx` | n | run code lens (Go: run test, go mod tidy, go generate) |
 | `gO` | n | document symbols |
 | `<C-]>` | n | go to definition, `<C-o>` jumps back |
-| `<C-s>` | i | signature help |
+| `<C-s>` | i | toggle signature help (blink, `after/plugin/blink.lua`) |
 | `]d`, `[d` | n | next, previous diagnostic |
 | `<leader>uh` | n | toggle inlay hints (custom, `after/plugin/lsp.lua`) |
 
@@ -81,53 +87,13 @@ Keys follow VSCode. `<Tab>` tries each action in order: accept the menu item, ju
 |---|---|---|---|
 | `<Tab>` | i | accept menu item, else next snippet placeholder, else tab | `after/plugin/blink.lua` |
 | `<CR>` | i | accept menu item, else newline | blink enter preset |
-| `<Up>`, `<Down>` | i | previous, next item (blocked by hardtime when no menu is open) | blink enter preset |
+| `<Up>`, `<Down>` | i | previous, next item | blink enter preset |
 | `<C-n>`, `<C-p>` | i | next, previous item | blink enter preset |
 | `<C-y>` | i | accept item | `after/plugin/blink.lua` |
 | `<C-space>` | i | open completion menu | blink enter preset |
 | `<C-e>` | i | close menu | blink enter preset |
 | `<C-b>`, `<C-f>` | i | scroll docs popup | blink enter preset |
-| `<C-k>` | i | signature help | blink enter preset |
 | `<S-Tab>` | i | previous snippet placeholder | blink enter preset |
-
-## Treesitter text objects
-
-Use after an operator (`d`, `c`, `y`, `<leader>x`) or in visual mode. Defined in `after/plugin/textobjects.lua`.
-
-| Keys | Selects |
-|---|---|
-| `af`, `if` | around, inside function |
-| `ac`, `ic` | around, inside class or type |
-| `aa`, `ia` | around, inside parameter |
-| `]f`, `[f` | move to next, previous function start |
-
-## Tests
-
-Defined in `after/plugin/neotest.lua`.
-
-| Keys | Action |
-|---|---|
-| `<leader>tt` | run nearest test |
-| `<leader>tf` | run tests in file |
-| `<leader>tl` | rerun last test |
-| `<leader>td` | debug nearest test |
-| `<leader>ts` | toggle test summary |
-| `<leader>to` | open test output |
-
-## Debugger
-
-Defined in `after/plugin/dap.lua`.
-
-| Keys | Action |
-|---|---|
-| `<F5>` | start or continue |
-| `<F10>` | step over |
-| `<F11>` | step into |
-| `<F12>` | step out |
-| `<leader>db` | toggle breakpoint |
-| `<leader>dB` | conditional breakpoint |
-| `<leader>du` | toggle debug panel |
-| `<leader>dt` | debug nearest Go test |
 
 ## Git
 
@@ -138,27 +104,12 @@ Defined in `after/plugin/dap.lua`.
 | `<leader>hr` | reset hunk | `after/plugin/gitsigns.lua` |
 | `<leader>hb` | blame line | `after/plugin/gitsigns.lua` |
 | `<leader>hd` | diff against index | `after/plugin/gitsigns.lua` |
-| `<leader>gg` | neogit status | `after/plugin/neogit.lua` |
-| `<leader>gd` | diffview of working tree | `after/plugin/neogit.lua` |
-| `<leader>gh` | history of current file | `after/plugin/neogit.lua` |
-
-## AI chat
-
-Defined in `after/plugin/codecompanion.lua`.
-
-| Keys | Mode | Action |
-|---|---|---|
-| `<leader>cc` | n | toggle Claude Code chat |
-| `<leader>ca` | n | actions menu |
-| `<leader>ca` | x | add selection to chat |
 
 ## UI toggles
 
 | Keys | Action | Defined in |
 |---|---|---|
 | `<leader>uh` | inlay hints | `after/plugin/lsp.lua` |
-| `<leader>uH` | hardtime | `after/plugin/trainers.lua` |
-| `<leader>up` | precognition motion hints | `after/plugin/trainers.lua` |
 
 ## Terminal escape sequences
 

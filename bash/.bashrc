@@ -209,4 +209,7 @@ source ~/.local/share/zitty/current/zitty-bashrc.bash
 
 
 # Added by Antigravity CLI installer
-export PATH="/Users/vlasenko.artem/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"

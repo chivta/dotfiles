@@ -136,20 +136,17 @@ def find_complete_osc(buf, start=0):
     if there is none. If a partial OSC is in progress, returns
     (None, partial_start) so caller knows where the unparsed bytes begin.
     """
-    i = start
-    while i < len(buf):
-        if buf[i:i + 2] == OSC_START:
-            j = i + 2
-            while j < len(buf):
-                if buf[j:j + 2] == OSC_ST:
-                    return (i, j + 2), j + 2
-                if buf[j:j + 1] == BEL:
-                    return (i, j + 1), j + 1
-                j += 1
-            # incomplete OSC — wait for more bytes
-            return None, i
-        i += 1
-    return None, len(buf)
+    i = buf.find(OSC_START, start)
+    if i == -1:
+        return None, len(buf)
+    st = buf.find(OSC_ST, i + 2)
+    bel = buf.find(BEL, i + 2, st if st != -1 else len(buf))
+    if bel != -1:
+        return (i, bel + 1), bel + 1
+    if st != -1:
+        return (i, st + 2), st + 2
+    # incomplete OSC — wait for more bytes
+    return None, i
 
 
 def parse_osc_meta(metadata):
