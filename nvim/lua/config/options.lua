@@ -28,6 +28,8 @@ vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
 })
 vim.api.nvim_create_autocmd("InsertLeave", {
   group = autosave,
+  -- Lets the write fire BufWritePre/Post, so format-on-save and lint run.
+  nested = true,
   callback = function(args)
     if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
       vim.cmd("silent update")
