@@ -80,7 +80,7 @@ Neovim 0.12 defaults, not remapped. Active in any buffer with a language server 
 | `<C-]>` | n | go to definition, `<C-o>` jumps back |
 | `<C-s>` | i | toggle signature help (blink, `after/plugin/blink.lua`) |
 | `]d`, `[d` | n | next, previous diagnostic |
-| `<leader>uh` | n | toggle inlay hints (custom, `after/plugin/lsp.lua`) |
+| `<leader>uh` | n | toggle inlay hints, on by default in TypeScript (custom, `after/plugin/lsp.lua`, `lsp/vtsls.lua`) |
 
 ## Completion
 
