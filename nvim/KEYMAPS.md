@@ -65,7 +65,7 @@ All in `after/plugin/telescope.lua`.
 
 ## LSP
 
-Neovim 0.12 defaults, not remapped. Active in any buffer with a language server (gopls, vtsls, lua_ls).
+Neovim 0.12 defaults, not remapped. Active in any buffer with a language server (gopls, tsc, lua_ls).
 
 | Keys | Mode | Action |
 |---|---|---|
@@ -80,7 +80,7 @@ Neovim 0.12 defaults, not remapped. Active in any buffer with a language server 
 | `<C-]>` | n | go to definition, `<C-o>` jumps back |
 | `<C-s>` | i | toggle signature help (blink, `after/plugin/blink.lua`) |
 | `]d`, `[d` | n | next, previous diagnostic |
-| `<leader>uh` | n | toggle inlay hints, on by default in TypeScript (custom, `after/plugin/lsp.lua`, `lsp/vtsls.lua`) |
+| `<leader>uh` | n | toggle inlay hints, on by default in TypeScript (custom, `after/plugin/lsp.lua`, `lsp/tsc.lua`) |
 
 ## Completion
 
