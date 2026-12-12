@@ -22,7 +22,10 @@ require("blink.cmp").setup({
     ["<C-k>"] = false,
     ["<C-s>"] = { "show_signature", "hide_signature", "fallback" },
   },
-  completion = { documentation = { auto_show = true } },
+  completion = {
+    menu = { draw = { columns = { { "kind_icon" }, { "label", "label_description", gap = 1 }, { "kind" } } } },
+    documentation = { auto_show = true },
+  },
   signature = { enabled = true },
   sources = {
     default = { "lsp", "path", "snippets", "buffer" },
