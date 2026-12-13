@@ -24,9 +24,6 @@ BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
 PATCH_INDEX_PREFIX = "index "
 HUNK_HEADER_PREFIX = "@@"
 
-CODEX_MARKER = "codex-companion.mjs"
-CODEX_CHECK = "codex"
-CROSS_REVIEW = "`~/.claude/skills/cross-review/SKILL.md`"
 COMMAND_PREFIX = "<command-"
 COMMAND_NAME = re.compile(r"<command-name>/([^<\s]+)</command-name>")
 CHECKS = [
@@ -34,7 +31,6 @@ CHECKS = [
     ("code-review", "`/code-review`"),
     ("security-review", "`/security-review`"),
     ("run", "`/run`"),
-    (CODEX_CHECK, f"the cross review's Codex runs ({CROSS_REVIEW})"),
 ]
 
 ASYNC_LAUNCH_STATUSES = {"async_launched", "forked"}
@@ -152,8 +148,6 @@ def checks_in_line(line):
             tool_input = block.get("input") or {}
             if block.get("name") == "Skill":
                 found.add(skill_check(tool_input.get("skill") or ""))
-            elif block.get("name") == "Bash" and CODEX_MARKER in (tool_input.get("command") or ""):
-                found.add(CODEX_CHECK)
     return found
 
 
@@ -167,11 +161,10 @@ def recorded_checks(lines):
     return found
 
 
-# Subagents, forked skills and background Codex runs report back through task notifications, so a stop while one
-# is still out is a wait for its report, not the end of a round. Other background shells, such as dev servers, can
-# outlive the round and don't count.
+# Subagents and forked skills report back through task notifications, so a stop while one is still out is a wait
+# for its report, not the end of a round. Background shells, such as dev servers, can outlive the round and don't
+# count.
 def background_work_pending(lines):
-    codex_tool_uses = set()
     launched = set()
     finished = set()
     for line in lines:
@@ -180,25 +173,11 @@ def background_work_pending(lines):
             entry = json.loads(line)
         except ValueError:
             continue
-        content = (entry.get("message") or {}).get("content")
-        if entry.get("type") == "assistant" and isinstance(content, list):
-            for block in content:
-                tool_input = block.get("input") or {}
-                if (
-                    block.get("type") == "tool_use"
-                    and block.get("name") == "Bash"
-                    and tool_input.get("run_in_background")
-                    and CODEX_MARKER in (tool_input.get("command") or "")
-                ):
-                    codex_tool_uses.add(block.get("id"))
         result = entry.get("toolUseResult")
         if entry.get("type") != "user" or not isinstance(result, dict):
             continue
         if result.get("agentId") and result.get("status") in ASYNC_LAUNCH_STATUSES:
             launched.add(result["agentId"])
-        elif result.get("backgroundTaskId") and isinstance(content, list):
-            if any(block.get("tool_use_id") in codex_tool_uses for block in content if isinstance(block, dict)):
-                launched.add(result["backgroundTaskId"])
         elif result.get("task_id") and str(result.get("message", "")).startswith(STOPPED_TASK_PREFIX):
             finished.add(result["task_id"])
     return bool(launched - finished)

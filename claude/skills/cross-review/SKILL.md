@@ -1,15 +1,15 @@
 ---
 name: cross-review
-description: Review the branch diff against its parent branch with two parallel Codex gpt-6.1-sol runs, one for code quality and one for business correctness against the Jira tickets.
-argument-hint: "[JIRA-KEY...] [base-branch]"
+description: Review the branch diff against its parent branch with two parallel Codex gpt-6.1-sol runs, one for code quality and one for business correctness against the task.
+argument-hint: "[task keys, URLs or description] [base-branch]"
 disable-model-invocation: true
 ---
 
 # Cross review
 
-Arguments: $ARGUMENTS. Jira keys and a base branch, both optional.
+Arguments: $ARGUMENTS. The task, as tracker task keys or URLs (Jira, Kaneo or another tracker), a description, or both, and a base branch, a word naming a branch on origin; all optional.
 
-Two Codex runs review the same diff in parallel. The code review never sees the tickets, so it judges the code on its own terms. The business review gets the whole ticket context in its prompt, because Codex knows only what the prompt carries.
+Two Codex runs review the same diff in parallel. The code review never sees the task, so it judges the code on its own terms. The business review gets the whole task context in its prompt, because Codex knows only what the prompt carries.
 
 ## 1. Pin the diff
 
@@ -21,18 +21,18 @@ for b in stage develop main master; do git rev-parse -q --verify origin/$b >/dev
 
 `SHA=$(git merge-base origin/<BASE> HEAD)`. The review covers `git diff $SHA` (commits plus uncommitted changes) and untracked files. If both are empty, stop and say so.
 
-## 2. Pack the ticket context
+## 2. Pack the task context
 
-Keys come from the arguments, else from the branch name (`PROJ-101-PROJ-102-video-retries` holds two). With no key, ask the user; if there is no ticket, run only the code review and say the business review was skipped.
+The task comes from the arguments; without one, its keys come from the branch name (`PROJ-101-PROJ-102-video-retries` holds two). With neither, ask the user; if there is no task, run only the code review and say the business review was skipped.
 
-Fetch with the Atlassian tools, `view: "evidence"`, and collect:
+A description goes into the context as given. Fetch each tracker task with that tracker's tools in this session, such as the Atlassian tools with `view: "evidence"` for Jira or the Kaneo tools for Kaneo, and collect:
 
-- each ticket: summary, type, status, description, acceptance criteria, every text custom field, and all comments (`listJiraIssueComments`);
-- its parent epic, subtasks and every linked issue, with the same fields and comments;
-- Confluence pages linked from any of them (`getConfluenceContent`);
+- each task: title, type, status, description, acceptance criteria, every text custom field, and all comments;
+- its parent epic, subtasks and every linked task, with the same fields and comments;
+- wiki pages linked from any of them, such as Confluence through `getConfluenceContent`;
 - links you can't fetch (Figma, Google Docs, Loom) as URLs with the sentence around them.
 
-Stop one hop from the tickets: links of linked issues aren't followed. Paste everything verbatim, comments in chronological order with author and date, because later comments often change the requirements and a summary drops the details this review exists to check.
+When the session has no tools for a tracker, stop and say which tools are missing. Stop one hop from the tasks: links of linked tasks aren't followed. Paste everything verbatim, comments in chronological order with author and date, because later comments often change the requirements and a summary drops the details this review exists to check.
 
 ## 3. Run the reviews
 
@@ -70,24 +70,24 @@ Findings ordered by impact, each as: `path:line` — the problem — the concret
 ```xml
 <task>
 Review `git diff <SHA>` (this branch's changes since it left <BASE>, uncommitted ones included) and the untracked files in `git status --short` against the business context below. Read the surrounding code to trace how data actually flows.
-Check whether the change does what the tickets ask: requirements missing or partly implemented, requirements misread, behaviour that contradicts a comment, the epic or a linked ticket, and edge cases the context names or implies that the code mishandles. Where a later comment disagrees with the description, the comment wins.
-Then check the opposite direction: every business behaviour the diff adds that no requirement asks for, such as an extra feature, option, status, field, endpoint, fallback, setting, or handling of a case the context never mentions. Mark each one unnecessary, because only what the tickets ask for ships: every extra is code to maintain and behaviour nobody signed off on. Code a requirement can't be built without (plumbing, the refactors it forces, tests) is not a feature and stays off this list.
+Check whether the change does what the task asks: requirements missing or partly implemented, requirements misread, behaviour that contradicts a comment, the epic or a linked task, and edge cases the context names or implies that the code mishandles. Where a later comment disagrees with the description, the comment wins.
+Then check the opposite direction: every business behaviour the diff adds that no requirement asks for, such as an extra feature, option, status, field, endpoint, fallback, setting, or handling of a case the context never mentions. Mark each one unnecessary, because only what the task asks for ships: every extra is code to maintain and behaviour nobody signed off on. Code a requirement can't be built without (plumbing, the refactors it forces, tests) is not a feature and stays off this list.
 Last, suggest lines the author can add to their task prompts or CLAUDE.md so the coding agent stops adding such extras. Read ~/.claude/CLAUDE.md and the repo's CLAUDE.md and AGENTS.md first; where a rule there already forbids an extra, quote it and suggest sharper wording that would have caught this case.
 Code style is out of scope; a separate review covers it.
 </task>
 
 <business_context>
-<the packed ticket context, verbatim>
+<the packed task context, verbatim>
 </business_context>
 
 <grounding_rules>
-Cite for every finding the requirement (ticket key and a quote) and the path:line that breaks or misses it. Label inferences and open questions as such.
+Cite for every finding the requirement (a quote, after its task key when it has one) and the path:line that breaks or misses it. Label inferences and open questions as such.
 </grounding_rules>
 
 <structured_output_contract>
 1. Requirements checklist: each requirement from the context, marked done, partial or missing, with path:line; then each business behaviour no requirement asks for, marked unnecessary, with path:line and what it adds.
 2. Findings ordered by severity, each as: requirement — `path:line` — what is wrong — the concrete change.
-3. Questions the context leaves open for the ticket author.
+3. Questions the context leaves open for the task author.
 4. Prompt additions: each suggested line ready to paste, with the unnecessary items it would have prevented. Omit the section when nothing is unnecessary.
 No summary of the diff.
 </structured_output_contract>
