@@ -115,3 +115,7 @@ Good examples:
 ## The new host
 
 - Claude might be running on new debian 13 host that's not yet fully set up for development. Whenever you encounter lack of some cli/setting/program etc. prepare a wizzard and ask user to execute it with explanation why and what you're lacking.
+
+## Work machine
+
+@~/.claude/work.md
