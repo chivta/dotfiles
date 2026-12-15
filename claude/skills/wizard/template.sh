@@ -80,12 +80,12 @@ pause() {
   read -r _ || true
 }
 
-# confirm "question" — y/N gate; returns success on yes.
+# confirm "question" — Y/n gate; Enter means yes, returns failure only on n.
 confirm() {
   local reply=""
-  printf '  %s? %s [y/N] ' "$YELLOW" "$1"
+  printf '  %s? %s [Y/n] ' "$YELLOW" "$1"
   read -r reply || true
-  [[ "$reply" =~ ^[Yy] ]]
+  [[ ! "$reply" =~ ^[Nn] ]]
 }
 
 # _existing KEY — current value of KEY in ENV_FILE, if any.
