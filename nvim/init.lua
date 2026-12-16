@@ -23,7 +23,7 @@ vim.pack.add({
     "https://github.com/HiPhish/rainbow-delimiters.nvim",
 })
 
-
-vim.keymap.set('v', '<Esc>[25;5~', '"+y', { noremap = true, silent = true })
+vim.keymap.set("v", "<Esc>[25;5~", '"+y', { noremap = true, silent = true })
 
 vim.keymap.set("n", "<leader>o", "Go", { desc = "Append line at EOF and insert" })
+vim.keymap.set("n", "<C-s>", vim.lsp.buf.signature_help)

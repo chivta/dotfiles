@@ -29,7 +29,10 @@ Do not rebuild any of this.
 | App registry    | `clusters/main/apps/<app>/` + an entry in `apps/kustomization.yaml`                                   | One `GitRepository` + one `Kustomization` per app                            |
 | Traefik         | `clusters/main/infrastructure/traefik`                                                                | `ingressClassName: traefik`                                                  |
 | TLS             | Traefik `letsencrypt` resolver, DNS-01 via Cloudflare, wildcard `*.chivtar.dev`                       | Set the host to `<app>.chivtar.dev` and omit the `tls:` block entirely       |
-| Prometheus      | kube-prometheus-stack in `monitoring`                                                                 | Add a `ServiceMonitor` next to the service                                   |
+| Prometheus      | kube-prometheus-stack in `monitoring`                                                                 | Section 1, "Monitoring"                                                      |
+| Alerting        | Alertmanager in `monitoring` sends every firing alert to the user's Telegram                            | A `PrometheusRule` in the app repo, nothing else to route                    |
+| Grafana         | `grafana.chivtar.dev`, dashboards loaded from ConfigMaps in any namespace, UI edits disabled          | A ConfigMap in the app repo                                                  |
+| Blackbox        | `prometheus-blackbox-exporter.monitoring.svc:9115`, modules `http_html`, `http_2xx`, `http_redirect`  | A `Probe` in the app repo                                                    |
 | Pushgateway     | `http://prometheus-pushgateway.monitoring.svc.cluster.local:9091`                                     | For one-shot jobs that exit before a scrape                                  |
 | Image pulls     | k3s `/etc/rancher/k3s/registries.yaml` on the node holds a `read:packages` PAT for `ghcr.io`          | Nothing. Pods pull public and private GHCR images without `imagePullSecrets` |
 | Git auth        | Flux secret `github-app` in `flux-system`, a GitHub App with read-only Contents on all `chivta` repos | `provider: github` + `secretRef` on every `GitRepository`                    |
@@ -50,6 +53,9 @@ k8s/
   api/deployment.yaml
   api/service.yaml
   api/service-monitor.yaml
+  monitoring/prometheusrule.yaml
+  monitoring/probe.yaml
+  monitoring/dashboard.yaml
   ingress.yaml
 ```
 
@@ -86,6 +92,17 @@ spec:
   rules:
     - host: <app>.chivtar.dev
 ```
+
+### Monitoring
+
+Every deployed app ships its monitoring in `k8s/monitoring/`, next to the manifests, so one PR deploys and monitors it. Node and Kubernetes health (crashloops, OOM, restarts, PVC usage) is already alerted cluster-wide; don't repeat it per app.
+
+- `ServiceMonitor` next to each service that serves `/metrics`.
+- `PrometheusRule`, `Probe`: put `labels: {release: kube-prometheus-stack}` in metadata. Prometheus ignores both without that label, silently.
+- `Probe` for every public host: `prober.url: prometheus-blackbox-exporter.monitoring.svc:9115`, module `http_html` for pages (2xx and an `<html` body), `http_2xx` for an API health endpoint. A host behind the `tailnet-only` middleware returns 403 to the prober, so don't probe it.
+- Alerts only for what the user would act on: the app's error ratio, latency, and a stalled business process (a queue nobody consumes, a worker that stopped polling). `severity: warning` or `critical`, and a one-line `summary`, since the summary is the Telegram message.
+- Dashboard: a ConfigMap labelled `grafana_dashboard: "1"`, annotated `grafana_folder: Apps`, holding the JSON with `"uid": "<app>"` and the datasource uid `prometheus`. Keep it to one screen with no rows and at most 8 panels: Up (`probe_success` of the app's probe), Requests/s, 5xx %, p95 latency, CPU per pod, memory per pod, and one or two business metrics. Per-route and per-dependency breakdowns overload it; leave them out.
+- The HTTP metrics middleware skips `/health`, `/metrics` and other probe routes at record time, the way `MetricsMiddleware(skip ...string)` does in ruscan and spotiarch. Kubelet and blackbox hit them constantly and would drown the real traffic, and skipping them at the source keeps dashboard and rule queries free of route matchers.
 
 The image tag in the manifest is the ground truth for what runs. Commit it with a real SHA or a `placeholder` tag that CD overwrites on the first run.
 
