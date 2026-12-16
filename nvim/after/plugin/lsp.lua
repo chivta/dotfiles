@@ -2,12 +2,11 @@
 -- (lsp/*.lua on the runtimepath), overrides live in this config's lsp/ dir.
 -- Keymaps are the 0.12 defaults (grn, gra, grr, gri, grt, grx, gO, K) plus
 -- <leader>uh to toggle inlay hints.
-local SERVERS = { "gopls", "vtsls", "lua_ls" }
+local SERVERS = { "gopls", "tsc", "lua_ls" }
 
 -- Mason package names, installed on startup when missing.
 local TOOLS = {
   "gopls",
-  "vtsls",
   "lua-language-server",
   "gofumpt",
   "goimports",

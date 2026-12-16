@@ -79,7 +79,7 @@ In the main conversation with the user, you are the orchestrator: your context i
 
 `docker-compose` is for local development only. It is usually not used for deployment.
 
-- Always bind user-facing local development servers, including Docker-published host ports, to this host's tailnet address and give matching `http://<address>:<port>` URLs rather than localhost, because I develop over SSH from the tailnet. The address differs per machine: get it with `ip -4 -o addr show to 10.10.0.0/24`, and if the host has none, ask. Keep databases, internal services, and isolated automated tests private, including backend-only test dependencies.
+- Always make user-facing local development servers, including Docker-published host ports, reachable from the tailnet and give `http://<tailnet address>:<port>` URLs rather than localhost, because I develop over SSH from the tailnet. Get the address with `tailscale ip -4`; if the host has none, ask. Where tailscaled runs with `--tun=userspace-networking` (check `ps -o args= -C tailscaled`), Tailscale delivers tailnet connections to 127.0.0.1, so bind there, and anything else on 127.0.0.1 is tailnet-reachable too; elsewhere bind to the tailnet address. Keep databases, internal services, and isolated automated tests private, including backend-only test dependencies: on a userspace host that means no host port at all, or a loopback address other than 127.0.0.1.
 
 Every service's Dockerfile has distinct named stages:
 

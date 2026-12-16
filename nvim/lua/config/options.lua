@@ -17,6 +17,33 @@ opt.undofile = true
 opt.updatetime = UPDATE_TIME_MS
 opt.confirm = true
 
+-- Leaving insert mode writes the file. :Q! undoes back to the state the file
+-- was opened in, writes that without formatting and quits; :Q just quits.
+local autosave = vim.api.nvim_create_augroup("AutoSave", { clear = true })
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+  group = autosave,
+  callback = function(args)
+    vim.b[args.buf].undo_seq_on_open = vim.fn.undotree(args.buf).seq_cur
+  end,
+})
+vim.api.nvim_create_autocmd("InsertLeave", {
+  group = autosave,
+  -- Lets the write fire BufWritePre/Post, so format-on-save and lint run.
+  nested = true,
+  callback = function(args)
+    if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
+      vim.cmd("silent update")
+    end
+  end,
+})
+vim.api.nvim_create_user_command("Q", function(opts)
+  if opts.bang then
+    vim.cmd.undo(vim.b.undo_seq_on_open)
+    vim.cmd("silent noautocmd update")
+  end
+  vim.cmd.quit()
+end, { bang = true, desc = "Quit; with ! revert the file to how it was opened" })
+
 -- Yank and put use the system clipboard. Deletes skip it (see remap.lua).
 -- Over SSH that is the local terminal's clipboard via OSC 52, forced because
 -- unnamedplus turns off nvim's own OSC 52 detection.
@@ -32,10 +59,31 @@ opt.inccommand = "split"
 opt.splitright = true
 opt.splitbelow = true
 
--- Go buffers switch back to tabs via the bundled ftplugin.
 opt.expandtab = true
 opt.shiftwidth = INDENT_WIDTH
 opt.tabstop = INDENT_WIDTH
+opt.softtabstop = INDENT_WIDTH
+
+-- Bundled ftplugins (lua, yaml, sh, ...) reset indent to 2; force it back.
+-- Go and make keep their ftplugin's tabs, which their tooling requires.
+local TAB_INDENTED_FILETYPES = { go = true, make = true }
+vim.api.nvim_create_autocmd("FileType", {
+  callback = function(args)
+    if TAB_INDENTED_FILETYPES[args.match] then
+      return
+    end
+    vim.schedule(function()
+      if not vim.api.nvim_buf_is_valid(args.buf) then
+        return
+      end
+      local bo = vim.bo[args.buf]
+      bo.expandtab = true
+      bo.shiftwidth = INDENT_WIDTH
+      bo.tabstop = INDENT_WIDTH
+      bo.softtabstop = INDENT_WIDTH
+    end)
+  end,
+})
 
 vim.diagnostic.config({
   severity_sort = true,
