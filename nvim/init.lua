@@ -1,6 +1,7 @@
 require("config")
 
 vim.pack.add({
+    "https://github.com/OXY2DEV/markview.nvim",
     -- master is archived and breaks on nvim 0.12 (query directives use the
     -- removed `all = false` mode); main is the maintained branch.
     { src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
