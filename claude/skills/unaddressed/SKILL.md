@@ -25,12 +25,12 @@ The workflow is Backlog → In Progress → In Review → Ready for Testing → 
 
 | Status now                      | Its PRs                                                                             | Should be                                                 |
 | ------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Backlog or another To Do status | any                                                                                 | In Progress, or further when a row below fits its PRs     |
+| Backlog or another To Do status | at least one                                                                        | In Progress, or further when a row below fits its PRs     |
 | In Progress                     | at least one open                                                                   | In Review                                                 |
 | In Review                       | at least one open, and each open one approved by `rodenko-oleksandra` or `bodilych` | Ready for Testing                                         |
 | In Progress or In Review        | none open, at least one merged                                                      | Ready for Testing, or Deployed for a ticket QA won't test |
 
-The approval rule holds whatever the other reviewers say: one approval from either of the two is my cue to hand the ticket to QA.
+A To Do ticket with no PRs is one I haven't started, so Backlog is still right for it. The approval rule holds whatever the other reviewers say: one approval from either of the two is my cue to hand the ticket to QA.
 
 ## Jira comments to answer
 
