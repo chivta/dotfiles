@@ -12,6 +12,8 @@ List what waits on me, with the action each item needs. This is a report: moving
 
 `python3 "<this skill's folder>/scripts/prs.py"` prints, for open `amomama` PRs: review requests to me; PRs I reviewed that got new commits or replies in my threads since; feedback on my PRs I haven't answered; my PRs with conflicts or failing checks; my PRs with no reviewer; and my PRs of the last 60 days grouped by Jira key, with their state and which of the two gatekeepers approved them.
 
+For each PR it lists with failing checks, read the failed jobs' logs (`gh pr checks <number> -R <repo>` gives the job links, `gh run view <run id> -R <repo> --log-failed` the log) and leave the PR out of Blocked PRs when every failure is a flaky test, one that fails on timing rather than on the code's logic: a race, a timeout, or a background goroutine such as a ticker or heartbeat calling a mock the test set no expectation for. A rerun passes those, so they block nothing.
+
 ## 2. Jira
 
 `searchJiraIssuesUsingJql` with fields `summary`, `status`, `comment`, once per query:
