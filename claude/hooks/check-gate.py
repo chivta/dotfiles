@@ -10,12 +10,13 @@ PLAN_SUFFIX = ".md"
 FILES_HEADING = "## Files"
 STATE_FILE = "claude-check-gate.json"
 STATE_VERSION = 5
-FIRST_ROUND_LINES = 1
-NEXT_ROUND_LINES = 100
+INITIAL_IMPLEMENTATION_LINES = 1
+DEVELOPMENT_LINES = 100
 NON_CODE_EXTENSIONS = ("json", "md", "yaml", "yml", "txt", "toml", "ini", "csv", "xml", "lock", "sum")
 BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
 
-UPSTREAM_STEPS = ("rebase", "merge", "pull", "commit (merge)")
+GIT_STEPS = ("rebase", "merge", "pull", "commit (merge)", "cherry-pick", "commit (cherry-pick)", "revert")
+RESET_STEP = "reset"
 BINARY_COUNT = "-"
 
 INTERRUPT_PREFIX = "[Request interrupted by user"
@@ -34,7 +35,7 @@ STOPPED_TASK_PREFIX = "Successfully stopped task"
 TASK_NOTIFICATION_ID = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>")
 
 MSG_BLOCK = (
-    "This branch's plan is in force and the code changed since the last check round, but these checks "
+    "This branch's plan is in force and this turn did real development on it, but these checks "
     "haven't run on it yet: {missing}. Run them as step 10 of the new-task skill describes, fix what they "
     "find, rerun the plan's Done commands, then stop."
 )
@@ -60,9 +61,9 @@ def lines_between(top, old, new):
     return total
 
 
-# Rebases, merges and pulls bring in other people's code, so only the stretches of the branch's reflog between them
-# count as written here.
-def written_lines(top, branch, checked_head):
+# Git commands such as rebases, merges and cherry-picks move existing code, so only the stretches of the branch's
+# reflog between them count as written here.
+def lines_outside(git_steps, top, branch, checked_head):
     steps = []
     for entry in git(top, "log", "-g", "--format=%H %gs", f"refs/heads/{branch}").splitlines():
         commit, _, action = entry.partition(" ")
@@ -73,11 +74,20 @@ def written_lines(top, branch, checked_head):
     total = 0
     start = previous = steps[0][0]
     for commit, action in steps[1:]:
-        if action.startswith(UPSTREAM_STEPS):
+        if action.startswith(git_steps):
             total += lines_between(top, start, previous)
             start = commit
         previous = commit
     return total + lines_between(top, start, previous)
+
+
+# A reset that drops commits writes nothing, and neither does a soft reset that squashes them into a new commit. The
+# first is only visible when the reset is skipped, the second only when it isn't, so the smaller count is the real one.
+def written_lines(top, branch, checked_head):
+    return min(
+        lines_outside(GIT_STEPS, top, branch, checked_head),
+        lines_outside((*GIT_STEPS, RESET_STEP), top, branch, checked_head),
+    )
 
 
 def load_state(path):
@@ -205,8 +215,8 @@ def handle(data):
 
     checked_head = state["checked_head"]
     written = written_lines(top, branch, checked_head)
-    if written < (NEXT_ROUND_LINES if checked_head else FIRST_ROUND_LINES):
-        return allow(checked_head)
+    if written < (DEVELOPMENT_LINES if checked_head else INITIAL_IMPLEMENTATION_LINES):
+        return allow(head if checked_head else None)
     same_session = state["session_id"] == data["session_id"]
     found = recorded_checks(lines[state["transcript_line"] if same_session else 0:])
     missing = [label for check, label in CHECKS if check not in found]
@@ -218,7 +228,9 @@ def handle(data):
     if block and same_session:
         if interrupted(lines[block["transcript_line"]:]):
             return allow(head)
-        if len(missing) >= block["missing"] and written - block["written"] < NEXT_ROUND_LINES:
+        if len(missing) >= block["missing"] and written - block["written"] < DEVELOPMENT_LINES:
+            block["written"] = written
+            save_state(state_path, **state)
             return None
     state["block"] = {"transcript_line": len(lines), "missing": len(missing), "written": written}
     save_state(state_path, **state)

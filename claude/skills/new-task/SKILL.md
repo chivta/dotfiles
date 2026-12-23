@@ -100,6 +100,6 @@ After the trim, run four checks on the branch in this order, fixing what each on
 3. the `security-review` skill;
 4. the `run` skill, to see the change working.
 
-Fix every finding that holds. A finding that asks for behaviour no requirement in the plan names goes into the final report instead of the code, and so does each finding you dismiss, with the reason. Then rerun Done. `~/.claude/hooks/check-gate.py` blocks the hand-back while any of the four is missing: on the branch's first code, then after every 100 lines written since the last full round. Rebases, merges and pulls don't count, and the user interrupting a round waives it.
+Fix every finding that holds. A finding that asks for behaviour no requirement in the plan names goes into the final report instead of the code, and so does each finding you dismiss, with the reason. Then rerun Done. `~/.claude/hooks/check-gate.py` blocks the hand-back while any of the four is missing: after the initial implementation, then after any turn that writes 100 or more lines, such as a new feature or a refactoring. Smaller fixes and git commands don't trigger a round, and the user interrupting one waives it.
 
 The final report is where the user's attention comes back, so it carries everything they need to decide on: what each check found and what was fixed, the dismissed findings, and what the trim left open.
