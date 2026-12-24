@@ -3,6 +3,8 @@ local SCROLL_OFF = 8
 local INDENT_WIDTH = 4
 -- Milliseconds of idle before CursorHold fires and swap is written.
 local UPDATE_TIME_MS = 250
+-- Milliseconds after the last edit before the file is written.
+local AUTOSAVE_DELAY_MS = 1000
 
 local opt = vim.opt
 
@@ -17,7 +19,8 @@ opt.undofile = true
 opt.updatetime = UPDATE_TIME_MS
 opt.confirm = true
 
--- Leaving insert mode writes the file. :Q! undoes back to the state the file
+-- The file is written a second after the last edit and on leaving insert mode,
+-- like VSCode's afterDelay auto save. :Q! undoes back to the state the file
 -- was opened in, writes that and quits; :Q just quits.
 local autosave = vim.api.nvim_create_augroup("AutoSave", { clear = true })
 vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
@@ -26,14 +29,30 @@ vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
     vim.b[args.buf].undo_seq_on_open = vim.fn.undotree(args.buf).seq_cur
   end,
 })
+local function save(buf)
+  if vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= "" then
+    vim.api.nvim_buf_call(buf, function()
+      vim.cmd("silent update")
+    end)
+  end
+end
+vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "TextChangedP" }, {
+  group = autosave,
+  callback = function(args)
+    local tick = vim.api.nvim_buf_get_changedtick(args.buf)
+    vim.defer_fn(function()
+      if vim.api.nvim_buf_is_loaded(args.buf) and vim.api.nvim_buf_get_changedtick(args.buf) == tick then
+        save(args.buf)
+      end
+    end, AUTOSAVE_DELAY_MS)
+  end,
+})
 vim.api.nvim_create_autocmd("InsertLeave", {
   group = autosave,
   -- Lets the write fire BufWritePre/Post, so lint runs.
   nested = true,
   callback = function(args)
-    if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
-      vim.cmd("silent update")
-    end
+    save(args.buf)
   end,
 })
 vim.api.nvim_create_user_command("Q", function(opts)

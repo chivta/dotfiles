@@ -20,7 +20,7 @@ These keys do something different from what `:Tutor` or any Vim tutorial describ
 | `<C-a>`, `<C-e>` | n, x | increment number, scroll down a line | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/remap.lua` |
 | `<Esc>` leaving insert | i | cursor steps one character back | cursor stays on the character it was in front of | `lua/config/remap.lua` |
 | `-` | n | line up, first non-blank | open parent directory (oil) | `after/plugin/oil.lua` |
-| `<Esc>` leaving insert | i | file stays unsaved until `:w` | file is written (auto-save) | `lua/config/options.lua` |
+| any edit, `<Esc>` leaving insert | n, i | file stays unsaved until `:w` | file is written a second after the last edit, or at once on `<Esc>` (auto-save) | `lua/config/options.lua` |
 | `"`, `'`, `` ` ``, `(`, `[`, `{` | i | inserts one character | inserts the closing quote or bracket too; typing it again steps over it | `after/plugin/autopairs.lua` |
 | `:Q!` | cmd | none | revert the file to how it was when opened, write it, quit (`:Q` just quits) | `lua/config/options.lua` |
 
