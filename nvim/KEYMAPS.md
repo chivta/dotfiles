@@ -7,6 +7,8 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | Keys | Mode | Action | Defined in |
 |---|---|---|---|
 | `d`, `D`, `c`, `C`, `x` | n, x | delete without touching the clipboard | `lua/config/keymaps.lua` |
+| `p` | x | paste over the selection, clipboard keeps the pasted text | `lua/config/keymaps.lua` |
+| `<Del>`, `X` | x | cut selection, cut whole lines (stock Vim) | |
 | `<C-a>`, `<C-e>` | n, x | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/keymaps.lua` |
 | `<C-p>` | n | find files, same as `<leader><space>` | `lua/config/keymaps.lua` |
 | `<leader>o` | n | append line at end of file and insert | `lua/config/keymaps.lua` |

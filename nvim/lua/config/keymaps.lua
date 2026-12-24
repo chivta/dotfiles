@@ -5,6 +5,7 @@ local BLACK_HOLE_KEYS = { "d", "D", "c", "C", "x" }
 for _, key in ipairs(BLACK_HOLE_KEYS) do
   vim.keymap.set({ "n", "x" }, key, '"_' .. key, { desc = "Delete without copying" })
 end
+vim.keymap.set("x", "p", "P", { desc = "Paste without copying the replaced text" })
 
 -- kitty sends readline bytes for mac line-editing chords (kitty/macos.conf).
 -- vim-rsi covers insert and command-line mode; these cover the rest.
