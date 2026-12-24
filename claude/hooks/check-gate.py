@@ -1,6 +1,4 @@
 #!/usr/bin/env -S python3 -I
-import difflib
-import hashlib
 import json
 import os
 import re
@@ -10,19 +8,18 @@ import sys
 PLAN_DIR = ".claude"
 PLAN_SUFFIX = ".md"
 FILES_HEADING = "## Files"
-SECTION_PREFIX = "## "
-BASE_LINE = re.compile(r"^Base: `([^`]+)`$")
-REMOTE = "origin"
 STATE_FILE = "claude-check-gate.json"
-STATE_VERSION = 4
-FULL_ROUND_PATCH_FILE = "claude-check-gate-full.patch"
-MAX_BLOCKS = 3
-UNCHECKED_MAX_LINES = 100
+STATE_VERSION = 5
+INITIAL_IMPLEMENTATION_LINES = 1
+DEVELOPMENT_LINES = 100
 NON_CODE_EXTENSIONS = ("json", "md", "yaml", "yml", "txt", "toml", "ini", "csv", "xml", "lock", "sum")
 BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
 
-PATCH_INDEX_PREFIX = "index "
-HUNK_HEADER_PREFIX = "@@"
+GIT_STEPS = ("rebase", "merge", "pull", "commit (merge)", "cherry-pick", "commit (cherry-pick)", "revert")
+RESET_STEP = "reset"
+BINARY_COUNT = "-"
+
+INTERRUPT_PREFIX = "[Request interrupted by user"
 
 COMMAND_PREFIX = "<command-"
 COMMAND_NAME = re.compile(r"<command-name>/([^<\s]+)</command-name>")
@@ -38,7 +35,7 @@ STOPPED_TASK_PREFIX = "Successfully stopped task"
 TASK_NOTIFICATION_ID = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>")
 
 MSG_BLOCK = (
-    "This branch's plan is in force and the code changed since the last check round, but these checks "
+    "This branch's plan is in force and this turn did real development on it, but these checks "
     "haven't run on it yet: {missing}. Run them as step 10 of the new-task skill describes, fix what they "
     "find, rerun the plan's Done commands, then stop."
 )
@@ -54,47 +51,43 @@ def has_files_section(plan_path):
         return FILES_HEADING in f.read().splitlines()
 
 
-def plan_base(plan_path):
-    with open(plan_path, encoding="utf-8") as f:
-        for line in f.read().splitlines():
-            if line.startswith(SECTION_PREFIX):
-                return None
-            match = BASE_LINE.match(line)
-            if match:
-                return match.group(1)
-    return None
-
-
-def merge_base(top, base):
-    refs = []
-    for ref in (base, f"{REMOTE}/{base}"):
-        exists = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", ref + "^{commit}"], capture_output=True)
-        if exists.returncode == 0:
-            refs.append(ref)
-    if not refs:
-        return None
-    try:
-        return git(top, "merge-base", "HEAD", *refs)
-    except subprocess.CalledProcessError:
-        return None
-
-
-# Index lines and hunk headers (positions and function context) change whenever the base moves under an unchanged
-# branch change, so a merge of the base must not count as new code.
-def branch_patch(top, base_commit, head):
+def lines_between(top, old, new):
     non_code = [f":(exclude)*.{extension}" for extension in NON_CODE_EXTENSIONS]
-    raw = git(top, "diff", "--binary", "--no-ext-diff", "--no-color", "-U0", base_commit, head, "--", ".", *non_code)
-    lines = []
-    for line in raw.splitlines():
-        if line.startswith(PATCH_INDEX_PREFIX):
-            continue
-        lines.append(HUNK_HEADER_PREFIX if line.startswith(HUNK_HEADER_PREFIX) else line)
-    return "\n".join(lines)
+    total = 0
+    for row in git(top, "diff", "--numstat", old, new, "--", ".", *non_code).splitlines():
+        added, deleted, _ = row.split("\t", 2)
+        if added != BINARY_COUNT:
+            total += max(int(added), int(deleted))
+    return total
 
 
-def changed_lines(old_patch, new_patch):
-    matcher = difflib.SequenceMatcher(None, old_patch.splitlines(), new_patch.splitlines(), autojunk=False)
-    return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in matcher.get_opcodes() if tag != "equal")
+# Git commands such as rebases, merges and cherry-picks move existing code, so only the stretches of the branch's
+# reflog between them count as written here.
+def lines_outside(git_steps, top, branch, checked_head):
+    steps = []
+    for entry in git(top, "log", "-g", "--format=%H %gs", f"refs/heads/{branch}").splitlines():
+        commit, _, action = entry.partition(" ")
+        steps.append((commit, action))
+        if commit == checked_head:
+            break
+    steps.reverse()
+    total = 0
+    start = previous = steps[0][0]
+    for commit, action in steps[1:]:
+        if action.startswith(git_steps):
+            total += lines_between(top, start, previous)
+            start = commit
+        previous = commit
+    return total + lines_between(top, start, previous)
+
+
+# A reset that drops commits writes nothing, and neither does a soft reset that squashes them into a new commit. The
+# first is only visible when the reset is skipped, the second only when it isn't, so the smaller count is the real one.
+def written_lines(top, branch, checked_head):
+    return min(
+        lines_outside(GIT_STEPS, top, branch, checked_head),
+        lines_outside((*GIT_STEPS, RESET_STEP), top, branch, checked_head),
+    )
 
 
 def load_state(path):
@@ -107,18 +100,6 @@ def load_state(path):
 def save_state(path, **state):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(state, f)
-
-
-def read_text(path):
-    if not os.path.isfile(path):
-        return None
-    with open(path, encoding="utf-8") as f:
-        return f.read()
-
-
-def write_text(path, text):
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
 
 
 def skill_check(name):
@@ -161,6 +142,18 @@ def recorded_checks(lines):
     return found
 
 
+def interrupted(lines):
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        content = (entry.get("message") or {}).get("content")
+        if entry.get("type") == "user" and content and message_text(content).startswith(INTERRUPT_PREFIX):
+            return True
+    return False
+
+
 # Subagents and forked skills report back through task notifications, so a stop while one is still out is a wait
 # for its report, not the end of a round. Background shells, such as dev servers, can outlive the round and don't
 # count.
@@ -193,59 +186,54 @@ def handle(data):
     if not os.path.isfile(plan_path) or not has_files_section(plan_path):
         return None
 
-    git_dir = os.path.join(top, git(top, "rev-parse", "--git-dir"))
-    state_path = os.path.join(git_dir, STATE_FILE)
-    full_patch_path = os.path.join(git_dir, FULL_ROUND_PATCH_FILE)
+    state_path = os.path.join(top, git(top, "rev-parse", "--git-dir"), STATE_FILE)
     state = load_state(state_path)
     head = git(top, "rev-parse", "HEAD")
-    base = plan_base(plan_path)
-    base_commit = merge_base(top, base) if base else None
-    patch = branch_patch(top, base_commit, head) if base_commit else None
-    current = hashlib.sha256(patch.encode()).hexdigest() if patch is not None else head
     with open(data["transcript_path"], encoding="utf-8") as f:
         lines = f.read().splitlines()
 
-    def allow(full_round):
+    def allow(checked_head):
         save_state(
             state_path,
             version=STATE_VERSION,
-            fingerprint=current,
+            checked_head=checked_head,
             session_id=data["session_id"],
             transcript_line=len(lines),
-            blocks=0,
+            block=None,
         )
-        if full_round and patch is not None:
-            write_text(full_patch_path, patch)
-        return None
 
     if state is None:
-        if not patch:
-            return allow(full_round=patch is not None)
         state = {
             "version": STATE_VERSION,
-            "fingerprint": None,
+            "checked_head": None,
             "session_id": data["session_id"],
             "transcript_line": 0,
-            "blocks": 0,
+            "block": None,
         }
-    elif state.get("version") != STATE_VERSION:
-        return allow(full_round=True)
-    elif state["fingerprint"] == current:
-        return allow(full_round=False)
+    elif state["version"] != STATE_VERSION:
+        return allow(head)
 
-    full_patch = read_text(full_patch_path)
-    if patch is not None and full_patch is not None and changed_lines(full_patch, patch) < UNCHECKED_MAX_LINES:
-        return allow(full_round=False)
-    start = state["transcript_line"] if state["session_id"] == data["session_id"] else 0
-    found = recorded_checks(lines[start:])
+    checked_head = state["checked_head"]
+    written = written_lines(top, branch, checked_head)
+    if written < (DEVELOPMENT_LINES if checked_head else INITIAL_IMPLEMENTATION_LINES):
+        return allow(head if checked_head else None)
+    same_session = state["session_id"] == data["session_id"]
+    found = recorded_checks(lines[state["transcript_line"] if same_session else 0:])
     missing = [label for check, label in CHECKS if check not in found]
     if not missing:
-        return allow(full_round=True)
+        return allow(head)
     if background_work_pending(lines):
         return None
-    if state["blocks"] >= MAX_BLOCKS:
-        return allow(full_round=False)
-    save_state(state_path, **{**state, "blocks": state["blocks"] + 1})
+    block = state["block"]
+    if block and same_session:
+        if interrupted(lines[block["transcript_line"]:]):
+            return allow(head)
+        if len(missing) >= block["missing"] and written - block["written"] < DEVELOPMENT_LINES:
+            block["written"] = written
+            save_state(state_path, **state)
+            return None
+    state["block"] = {"transcript_line": len(lines), "missing": len(missing), "written": written}
+    save_state(state_path, **state)
     return {"decision": "block", "reason": MSG_BLOCK.format(missing=", ".join(missing))}
 
 

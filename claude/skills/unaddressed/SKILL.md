@@ -12,6 +12,8 @@ List what waits on me, with the action each item needs. This is a report: moving
 
 `python3 "<this skill's folder>/scripts/prs.py"` prints, for open `amomama` PRs: review requests to me; PRs I reviewed that got new commits or replies in my threads since; feedback on my PRs I haven't answered; my PRs with conflicts or failing checks; my PRs with no reviewer; and my PRs of the last 60 days grouped by Jira key, with their state and which of the two gatekeepers approved them.
 
+For each PR it lists with failing checks, read the failed jobs' logs (`gh pr checks <number> -R <repo>` gives the job links, `gh run view <run id> -R <repo> --log-failed` the log) and leave the PR out of Blocked PRs when every failure is a flaky test, one that fails on timing rather than on the code's logic: a race, a timeout, or a background goroutine such as a ticker or heartbeat calling a mock the test set no expectation for. A rerun passes those, so they block nothing.
+
 ## 2. Jira
 
 `searchJiraIssuesUsingJql` with fields `summary`, `status`, `comment`, once per query:
@@ -25,12 +27,12 @@ The workflow is Backlog → In Progress → In Review → Ready for Testing → 
 
 | Status now                      | Its PRs                                                                             | Should be                                                 |
 | ------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Backlog or another To Do status | any                                                                                 | In Progress, or further when a row below fits its PRs     |
+| Backlog or another To Do status | at least one                                                                        | In Progress, or further when a row below fits its PRs     |
 | In Progress                     | at least one open                                                                   | In Review                                                 |
 | In Review                       | at least one open, and each open one approved by `rodenko-oleksandra` or `bodilych` | Ready for Testing                                         |
 | In Progress or In Review        | none open, at least one merged                                                      | Ready for Testing, or Deployed for a ticket QA won't test |
 
-The approval rule holds whatever the other reviewers say: one approval from either of the two is my cue to hand the ticket to QA.
+A To Do ticket with no PRs is one I haven't started, so Backlog is still right for it. The approval rule holds whatever the other reviewers say: one approval from either of the two is my cue to hand the ticket to QA.
 
 ## Jira comments to answer
 
