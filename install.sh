@@ -3,7 +3,7 @@
 # release and, when tmux is present, its plugins. On Linux it also installs
 # pinned zmx, neovim, the tree-sitter CLI and difftastic, links the Hyprland
 # configs only when Hyprland is present, and registers the zitty Claude Code
-# hooks. On Debian run ./debian.sh (root) first.
+# hooks. On macOS it imports the Vorssaint settings. On Debian run ./debian.sh (root) first.
 # Safe to re-run. A real file/dir already at a target is moved to <target>.bak
 # first, since `ln -sfn` onto a real directory would link inside it.
 set -eu
@@ -27,6 +27,7 @@ TREE_SITTER_URL="https://github.com/tree-sitter/tree-sitter/releases/download/$T
 DIFFT_VERSION="0.72.0"
 DIFFT_DIR="$HOME/.local/share/difftastic"
 DIFFT_URL="https://github.com/Wilfred/difftastic/releases/download/$DIFFT_VERSION/difft-$DIFFT_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+VORSSAINT_DOMAIN="com.vorssaint.utils"
 SHARED_CONFIGS="bash kitty nvim git tmux"
 # Codex, pi and agy read the same instructions and skills as Claude Code
 AGENT_HOMES="$HOME/.codex $HOME/.pi/agent $HOME/.gemini/config"
@@ -142,6 +143,12 @@ case "$(uname -s)" in
   Darwin)
     link karabiner "$HOME/.config/karabiner"
     link "$ZITTY_DIR/current/zitty-macos.conf" "$HOME/.config/kitty/zitty-macos.conf"
+    # macOS replaces a symlinked plist on save, so it is imported, and only on a
+    # Mac without Vorssaint settings, to keep changes made in the app
+    if ! defaults read "$VORSSAINT_DOMAIN" >/dev/null 2>&1; then
+      defaults import "$VORSSAINT_DOMAIN" "$DOT/vorssaint/$VORSSAINT_DOMAIN.plist"
+      echo "imported $VORSSAINT_DOMAIN settings"
+    fi
     ;;
   Linux)
     # xclip stub serves the pasted image to Claude Code; macOS needs none
