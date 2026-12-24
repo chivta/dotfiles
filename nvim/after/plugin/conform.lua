@@ -1,4 +1,4 @@
--- conform: format on save. Go runs goimports then gofumpt, web files use
+-- conform: format by hand with <leader>=. Go runs goimports then gofumpt, web files use
 -- prettier, Lua uses stylua. Filetypes without an entry fall back to the LSP.
 local FORMAT_TIMEOUT_MS = 1000
 local PRETTIER_FILETYPES = {
@@ -37,5 +37,7 @@ require("conform").setup({
       end,
     },
   },
-  format_on_save = { timeout_ms = FORMAT_TIMEOUT_MS, lsp_format = "fallback" },
+  default_format_opts = { timeout_ms = FORMAT_TIMEOUT_MS, lsp_format = "fallback" },
 })
+
+vim.keymap.set({ "n", "x" }, "<leader>=", require("conform").format, { desc = "Format file or selection" })

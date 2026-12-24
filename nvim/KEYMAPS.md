@@ -34,6 +34,7 @@ Consequences of the delete change: `ddp` no longer swaps lines and `xp` no longe
 | `<leader>ps` | n | grep project (telescope) | `after/plugin/telescope.lua` |
 | `<leader>pw` | n, x | grep word under cursor or selection (telescope) | `after/plugin/telescope.lua` |
 | `<leader>pv`, `-` | n | file explorer (oil), edit the listing then `:w` to apply | `lua/config/remap.lua`, `after/plugin/oil.lua` |
+| `<leader>=` | n, x | format file or selection (prettier, goimports + gofumpt, stylua, else the LSP) | `after/plugin/conform.lua` |
 | `<leader>o` | n | append line at end of file and insert | `init.lua` |
 
 ## Mac line editing

@@ -18,7 +18,7 @@ opt.updatetime = UPDATE_TIME_MS
 opt.confirm = true
 
 -- Leaving insert mode writes the file. :Q! undoes back to the state the file
--- was opened in, writes that without formatting and quits; :Q just quits.
+-- was opened in, writes that and quits; :Q just quits.
 local autosave = vim.api.nvim_create_augroup("AutoSave", { clear = true })
 vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
   group = autosave,
@@ -28,7 +28,7 @@ vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
 })
 vim.api.nvim_create_autocmd("InsertLeave", {
   group = autosave,
-  -- Lets the write fire BufWritePre/Post, so format-on-save and lint run.
+  -- Lets the write fire BufWritePre/Post, so lint runs.
   nested = true,
   callback = function(args)
     if vim.bo[args.buf].buftype == "" and vim.api.nvim_buf_get_name(args.buf) ~= "" then
@@ -39,7 +39,7 @@ vim.api.nvim_create_autocmd("InsertLeave", {
 vim.api.nvim_create_user_command("Q", function(opts)
   if opts.bang then
     vim.cmd.undo(vim.b.undo_seq_on_open)
-    vim.cmd("silent noautocmd update")
+    vim.cmd("silent update")
   end
   vim.cmd.quit()
 end, { bang = true, desc = "Quit; with ! revert the file to how it was opened" })
