@@ -1,8 +1,8 @@
 -- blink.cmp: completion popup fed by LSP, paths, snippets and buffer words.
 -- Keys follow VSCode on top of the "enter" preset: <Tab> or <CR> accepts the
 -- menu item, <Up>/<Down> select, <C-space> opens, <C-e> closes. With no menu
--- open, <Tab> jumps snippet placeholders, then inserts a tab. Vim keys stay
--- too: <C-n>/<C-p> select, <C-y> accept, <C-b>/<C-f> scroll docs. <C-s>
+-- open, <Tab> jumps snippet placeholders, then accepts Copilot ghost text, then
+-- inserts a tab. Vim keys stay too: <C-n>/<C-p> select, <C-y> accept, <C-b>/<C-f> scroll docs. <C-s>
 -- toggles signature help; <C-k> is left to Cmd+Delete (remap.lua). LSP
 -- capabilities are picked up automatically through vim.lsp.config on 0.11+.
 require("blink.cmp").setup({
@@ -16,6 +16,9 @@ require("blink.cmp").setup({
         return cmp.select_and_accept()
       end,
       "snippet_forward",
+      function()
+        return vim.lsp.inline_completion.get()
+      end,
       "fallback",
     },
     ["<C-y>"] = { "select_and_accept", "fallback" },

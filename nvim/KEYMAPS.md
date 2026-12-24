@@ -84,11 +84,12 @@ Neovim 0.12 defaults, not remapped. Active in any buffer with a language server 
 
 ## Completion
 
-Keys follow VSCode. `<Tab>` tries each action in order: accept the menu item, jump to the next snippet placeholder, insert a tab.
+Keys follow VSCode. `<Tab>` tries each action in order: accept the menu item, jump to the next snippet placeholder, accept the Copilot ghost text, insert a tab.
 
 | Keys | Mode | Action | Defined in |
 |---|---|---|---|
-| `<Tab>` | i | accept menu item, else next snippet placeholder, else tab | `after/plugin/blink.lua` |
+| `<Tab>` | i | accept menu item, else next snippet placeholder, else Copilot suggestion, else tab | `after/plugin/blink.lua` |
+| `<C-l>` | i | accept Copilot suggestion, even with the menu open | `after/plugin/lsp.lua` |
 | `<CR>` | i | accept menu item, else newline | blink enter preset |
 | `<Up>`, `<Down>` | i | previous, next item | blink enter preset |
 | `<C-n>`, `<C-p>` | i | next, previous item | blink enter preset |
