@@ -33,6 +33,7 @@ Pass the row's model and effort on every spawn; an omitted effort falls back to 
 
 These apply to briefs, plans, skills and `CLAUDE.md` alike:
 
+- **Lead with intent.** State the outcome that must hold and what it's for, at a level that stays true if the details turn out wrong. A step or path goes stale the moment the repo differs from what you expected; an agent that knows the intent can still find another way there.
 - **Give the reason.** A rule with its reason generalises; a bare rule gets applied literally or not at all.
 - **Write calmly.** Emphasis written for older models makes current ones overtrigger: "Use this tool when…" beats "CRITICAL: you MUST…".
 - **Examples steer hard.** The model copies them closely, typos and tense included; give three to five varied ones in `<example>` tags, or none.
@@ -42,14 +43,17 @@ These apply to briefs, plans, skills and `CLAUDE.md` alike:
 
 The worker never saw this conversation, so the brief is its whole world. Every brief carries:
 
-- The goal in one sentence.
-- The exact files to change, the files to leave alone, and existing patterns to follow by path.
+- The intent: the outcome that must be true at the end and what it's for, in one or two sentences that name no file or step.
+- The limits: files to leave alone, behaviour that must not change, decisions the user already made. These hold even when the approach changes.
+- What you know now: the files you expect to change and existing patterns to follow, by path. This saves the worker a search, and it yields to the intent when the repo disagrees.
 - The completion criterion, checkable and exhaustive ("every caller of `Parse` updated"), and the exact command that checks it.
 - What to return, such as "the report and the file list".
 
 End every coding brief with this block, unchanged:
 
 ```
+The intent of this brief outranks its details. If a file, step or assumption here turns out to be wrong, reach the intent another way within the stated limits, and report what you changed and why.
+
 Keep working until everything in this brief is done; stop to ask only when you can't continue without a decision, or before a risky step. When the work is done and checked, stop and report. Don't add features, tests, files, docs or refactors that weren't asked for; if you think one would help, mention it at the end instead.
 
 Before reporting a change done, run a real check that exercises it: the tests, type-checker or build named in this brief. A check that failed to start does not count. If no real check can run, say which one you skipped and why instead of reporting the change as done.
@@ -63,7 +67,9 @@ Name a wrong path only when it's already in play without you: the agent would re
 
 ## Plans
 
-Resolve every blocker before writing a plan: anything the executing agent can't settle by reading the repo, such as an unclear requirement or a decision that belongs to the user. Ask, wait, then write. For a plan run by several agents, each piece names its owner tier and effort, the files it owns (no file in two pieces), what it waits for, and what it returns. The plan is done when each agent can run its piece without asking anyone anything.
+Open a plan with its intent, and give each piece its own intent plus how it serves the whole, so an agent whose steps stop working still knows what to deliver.
+
+Resolve every blocker before writing a plan: anything the executing agent can't settle by reading the repo, such as an unclear requirement or a decision that belongs to the user. Ask, wait, then write. For a plan run by several agents, each piece names its owner tier and effort, the files it owns (no file in two pieces; when pieces run in parallel this is a limit), what it waits for, and what it returns. The plan is done when each agent can run its piece without asking anyone anything.
 
 ## Running workers
 

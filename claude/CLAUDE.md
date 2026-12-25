@@ -14,6 +14,7 @@
 ## Scope
 
 - Follow YAGNI (You Aren't Gonna Need It) principle unless told otherwise.
+- Serve the intent behind a request, plan or brief. Its steps, paths and names are a best guess at how to get there, made before the work began; when reality contradicts one, reach the same outcome another way and report the deviation. Explicit limits, such as what not to touch, still hold.
 - Make the smallest change that satisfies the request.
 - Implement only the behaviour the task names. A feature, option, status, field, endpoint, fallback or setting the task doesn't name is out of scope even when it looks useful; list it at the end of your report as a suggestion instead. The same goes for extra retry logic, error handling and logging: propose it, don't add it.
 - When editing a PR description, correct only what is wrong; add no edge cases or unexpected-flow details.
