@@ -11,6 +11,7 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | `<Del>`, `X` | x | cut selection, cut whole lines (stock Vim) | |
 | `<C-a>`, `<C-e>` | n, x | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/keymaps.lua` |
 | `<C-p>` | n | find files, same as `<leader><space>` | `lua/config/keymaps.lua` |
+| `-`, `<leader>pv` | n | open parent directory (oil), edit the listing then `:w` to apply | `lua/plugins/oil.lua` |
 | `<leader>o` | n | append line at end of file and insert | `lua/config/keymaps.lua` |
 | `<Esc>[25;5~` | v | copy selection, sent by a terminal key chord | `lua/config/keymaps.lua` |
 | readline keys (`<C-a>`, `<C-e>`, `<M-b>`, `<M-f>`, ...) | i, cmd | Mac line editing from kitty (vim-rsi) | `lua/plugins/editor.lua` |
@@ -20,6 +21,7 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | What | LazyVim | This config | Defined in |
 |---|---|---|---|
 | Hidden files | hidden | shown in file search, grep and the explorer; the explorer also shows gitignored files | `lua/plugins/picker.lua` |
+| `nvim <dir>` | explorer tree | oil | `lua/plugins/oil.lua` |
 | Format on save | on | off, format with `<leader>cf` | `lua/config/options.lua` |
 | Saving | `:w`, `<C-s>` | also a second after the last edit and on `<Esc>` from insert | `lua/config/autocmds.lua` |
 | `:Q!` | none | revert the file to how it was when opened, write it, quit (`:Q` just quits) | `lua/config/autocmds.lua` |
