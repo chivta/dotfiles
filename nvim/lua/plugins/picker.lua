@@ -3,7 +3,7 @@ return {
   opts = {
     picker = {
       sources = {
-        files = { hidden = true },
+        files = { hidden = true, ignored = true, exclude = { "node_modules" } },
         grep = { hidden = true },
         grep_word = { hidden = true },
         -- Like VSCode, the tree shows gitignored files too (.env) but not .git.
