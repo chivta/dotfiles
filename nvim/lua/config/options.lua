@@ -10,6 +10,7 @@ local opt = vim.opt
 
 opt.scrolloff = SCROLL_OFF
 opt.inccommand = "split"
+opt.listchars:remove("trail")
 
 opt.shiftwidth = INDENT_WIDTH
 opt.tabstop = INDENT_WIDTH
