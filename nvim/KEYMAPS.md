@@ -21,7 +21,7 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 
 | What | LazyVim | This config | Defined in |
 |---|---|---|---|
-| Hidden files | hidden | shown in file search, grep and the explorer; file search (except `node_modules`) and the explorer also show gitignored files | `lua/plugins/picker.lua` |
+| Hidden files | hidden | shown in file search, grep and the explorer; file search and the explorer also show gitignored files, but neither searches `node_modules` | `lua/plugins/picker.lua` |
 | `nvim <dir>` | explorer tree | oil | `lua/plugins/oil.lua` |
 | Format on save | on | off, format with `<leader>cf` | `lua/config/options.lua` |
 | Saving | `:w`, `<C-s>` | also a second after the last edit and on `<Esc>` from insert | `lua/config/autocmds.lua` |
