@@ -10,7 +10,7 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | `p` | x | paste over the selection, clipboard keeps the pasted text | `lua/config/keymaps.lua` |
 | `<Del>`, `X` | x | cut selection, cut whole lines (stock Vim) | |
 | `<C-a>`, `<C-e>` | n, x | start, end of line (Cmd+Left, Cmd+Right) | `lua/config/keymaps.lua` |
-| `<leader><space>` | n | find files in the project, most recently opened first, current file last | `lua/plugins/picker.lua` |
+| `<leader><space>` | n | find files in the project, most recently opened first (the current file is not moved up) | `lua/plugins/picker.lua` |
 | `<C-p>` | n | find files, same as `<leader><space>` | `lua/config/keymaps.lua` |
 | `-`, `<leader>pv` | n | open parent directory (oil), edit the listing then `:w` to apply | `lua/plugins/oil.lua` |
 | `<leader>o` | n | append line at end of file and insert | `lua/config/keymaps.lua` |
