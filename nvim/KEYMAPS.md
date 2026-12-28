@@ -27,5 +27,6 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | Saving | `:w`, `<C-s>` | also a second after the last edit and on `<Esc>` from insert | `lua/config/autocmds.lua` |
 | `:Q!` | none | revert the file to how it was when opened, write it, quit (`:Q` just quits) | `lua/config/autocmds.lua` |
 | `<Esc>` leaving insert | cursor steps back | cursor stays on the character it was in front of | `lua/config/autocmds.lua` |
+| `cl` + `<Tab>` in TypeScript | `close()` | `console.log();`, as in JavaScript | `snippets/typescript.json` |
 | Indent | 2 | 4, Go and make use tabs | `lua/config/options.lua`, `lua/config/autocmds.lua` |
 | Clipboard over SSH | off | local terminal's clipboard via OSC 52 | `lua/config/options.lua` |
