@@ -14,6 +14,7 @@ The config from before LazyVim is in `../nvim-archive`, with its own `KEYMAPS.md
 | `-`, `<leader>pv` | n | open parent directory (oil), edit the listing then `:w` to apply | `lua/plugins/oil.lua` |
 | `<leader>o` | n | append line at end of file and insert | `lua/config/keymaps.lua` |
 | `<Esc>[25;5~` | v | copy selection, sent by a terminal key chord | `lua/config/keymaps.lua` |
+| `<Tab>` | i | accept the item picked in the completion menu; with no menu, next snippet field, then Copilot suggestion, then indent | `lua/plugins/completion.lua` |
 | readline keys (`<C-a>`, `<C-e>`, `<M-b>`, `<M-f>`, ...) | i, cmd | Mac line editing from kitty (vim-rsi) | `lua/plugins/editor.lua` |
 
 ## Behavior
