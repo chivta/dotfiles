@@ -1,7 +1,7 @@
 ## General Guidance
 
 - I'm native in ukrainian, never translate or explain words from ukrainian unless i ask to.
-- Never create artifact unless i explicitly say "artefact" in my message.
+- Never create artifact unless i explicitly say "artifact" in my message.
 - Don't be scared to propose radical changes if they can meaningfully benefit our work.
 - For any volatile information, always perform a web search before making assumptions. Volatile information includes:
     - Versions — language runtimes, libraries, tools; always verify the current LTS/stable release
