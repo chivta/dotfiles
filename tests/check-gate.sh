@@ -3,6 +3,7 @@ set -eu
 
 REPO=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/check-gate.XXXXXX")
+unset CLAUDE_CHECK_GATE
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 : > "$TMP/empty.jsonl"
@@ -40,8 +41,8 @@ mkdir "$dir/.claude"
 printf '## Files\n' > "$dir/.claude/feature.md"
 expect allow checked.jsonl "planned branch after the checks"
 
+export CLAUDE_CHECK_GATE=1
 new_repo opted feature 150
-git -C "$dir" config claude.checkGate true
 git -C "$dir" worktree add -q -b other "$TMP/opted-wt" main
 expect block empty.jsonl "opted-in feature branch"
 dir="$TMP/opted-wt"
@@ -51,15 +52,12 @@ git -C "$dir" commit -q -m work
 expect block empty.jsonl "worktree of an opted-in repo"
 
 new_repo opted-checked feature 150
-git -C "$dir" config claude.checkGate true
 expect allow checked.jsonl "opted-in branch after the checks"
 
 new_repo small feature 50
-git -C "$dir" config claude.checkGate true
 expect allow empty.jsonl "opted-in branch, small change"
 
 new_repo default main 150
-git -C "$dir" config claude.checkGate true
 expect allow empty.jsonl "default branch"
 
-echo 'passed: check gate follows plans and the per-repo setting'
+echo 'passed: check gate follows plans and the per-repo opt-in'

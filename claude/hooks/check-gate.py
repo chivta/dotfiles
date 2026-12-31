@@ -12,7 +12,7 @@ STATE_FILE = "claude-check-gate.json"
 STATE_VERSION = 5
 INITIAL_IMPLEMENTATION_LINES = 1
 DEVELOPMENT_LINES = 100
-OPT_IN_CONFIG = "claude.checkGate"
+OPT_IN_ENV = "CLAUDE_CHECK_GATE"
 LONG_LIVED_BRANCHES = ("main", "master", "stage", "develop")
 NON_CODE_EXTENSIONS = ("json", "md", "yaml", "yml", "txt", "toml", "ini", "csv", "xml", "lock", "sum")
 BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
@@ -53,9 +53,9 @@ def has_files_section(plan_path):
         return FILES_HEADING in f.read().splitlines()
 
 
-def opted_in(top, branch):
-    enabled = git(top, "config", "--type=bool", "--default=false", OPT_IN_CONFIG) == "true"
-    return enabled and branch not in LONG_LIVED_BRANCHES
+# A repo opts in through "env" in its .claude/settings.json, which Claude Code passes on to hooks.
+def opted_in(branch):
+    return os.environ.get(OPT_IN_ENV) == "1" and branch not in LONG_LIVED_BRANCHES
 
 
 def lines_between(top, old, new):
@@ -191,7 +191,7 @@ def handle(data):
     plan_rel = os.path.join(PLAN_DIR, branch + PLAN_SUFFIX)
     plan_path = os.path.join(top, plan_rel)
     planned = os.path.isfile(plan_path) and has_files_section(plan_path)
-    if not planned and not opted_in(top, branch):
+    if not planned and not opted_in(branch):
         return None
 
     state_path = os.path.join(top, git(top, "rev-parse", "--git-dir"), STATE_FILE)
