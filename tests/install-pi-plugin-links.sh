@@ -24,6 +24,9 @@ printf '#!/bin/sh\nexit 0\n' > "$3/bin/install_plugins"
 chmod +x "$3/bin/install_plugins"
 SH
 chmod +x "$HOME/bin/git"
+# The user's systemd manager ignores this HOME, so the real one stays untouched.
+printf '#!/bin/sh\nexit 0\n' > "$HOME/bin/systemctl"
+chmod +x "$HOME/bin/systemctl"
 export PATH="$HOME/bin:$PATH"
 
 for plugin_dir in "$HOME"/.claude/plugins/cache/*/*; do
@@ -71,4 +74,15 @@ write_installed_plugins "$HOME/.claude/plugins/cache/figma/active-v2"
 assert_links "$HOME/.claude/plugins/cache/figma/active-v2"
 test "$(cat "$HOME/.pi/agent/settings.json")" = '{"keep":true}'
 test "$(cat "$HOME/.pi/agent/mcp-auth.json")" = 'keep auth'
-printf '%s\n' 'passed: absolute plugin sources resolve; rerun is stable; active path updates; adapter config link and backups/state verified'
+python3 - "$HOME/.claude/settings.json" <<'PY'
+import json, sys
+hooks = json.load(open(sys.argv[1], encoding="utf-8"))["hooks"]
+commands = sorted(h["command"] for entries in hooks.values() for e in entries for h in e["hooks"])
+assert commands == [
+    "~/.claude/hooks/check-gate.py",
+    "~/.claude/hooks/session-title.sh",
+    "~/.local/bin/zitty-claude-hook end",
+    "~/.local/bin/zitty-claude-hook start",
+], commands
+PY
+printf '%s\n' 'passed: absolute plugin sources resolve; rerun is stable; active path updates; Claude hooks register once; adapter config link and backups/state verified'

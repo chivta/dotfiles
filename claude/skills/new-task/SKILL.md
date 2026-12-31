@@ -1,13 +1,13 @@
 ---
 name: new-task
-description: Start a development task in any project from tracker tasks or a description: branch it from its fresh base, explain it, plan the scope, then implement, trim and check against that plan.
-argument-hint: "[-r|-y] <task keys, URLs or description>"
+description: Start a development task in any project from tracker tasks or a description: branch it from its fresh base, explain it, plan the scope and wait for approval, then implement, trim and check against that plan.
+argument-hint: "<task keys, URLs or description>"
 disable-model-invocation: true
 ---
 
 # New task
 
-Task: $ARGUMENTS. It is tracker task keys or URLs (Jira, Kaneo or another tracker), a description in the user's words, or both, and together they are one task: one project, one branch. A leading `-r` or `-y` is the plan-approval flag step 7 reads, not part of the task.
+Task: $ARGUMENTS. It is tracker task keys or URLs (Jira, Kaneo or another tracker), a description in the user's words, or both, and together they are one task: one project, one branch.
 
 ## 1. Read the task
 
@@ -20,6 +20,8 @@ The project is the git repo the session is in, unless the task names another. Ou
 ## 3. Branch from the fresh base
 
 The base is `stage` when origin has it, otherwise origin's default branch; in a repo without origin, it's the branch checked out now. Branch name: a 2–4 word English slug of the task, after the tracker task keys when there are any, e.g. `retry-failed-uploads` or `PROJ-101-PROJ-102-video-retries`; the cross review reads the keys back from it.
+
+**A linked worktree the session already runs in** (`git rev-parse --git-dir` and `--git-common-dir` differ), on a branch with no commits past the base: stay in it. Run `git fetch origin && git rebase origin/<base>` and keep the branch, because whatever created the worktree, such as T3 Code, tracks it by that name.
 
 **Worktree container**, where the project root is a bare repo (`git -C <root> rev-parse --is-bare-repository` prints `true`):
 
@@ -73,9 +75,9 @@ Base: `<the base from step 3>`
 
 With tracker tasks, the title starts with their keys and each requirement quotes its task, or the later comment that changed it, after that task's key: `1. PROJ-101: "<quote>"`. Each test fails before the change and passes after it; where the area has no tests, name the command whose output shows the behaviour. Files lists every file the change touches, tests included.
 
-After the explanation, paste the whole plan into the chat and decide whether to stop. With `-r`, stop; with `-y`, go on; with neither, stop only when an open question is left, a place where the plan rests on an assumption that neither the task, the pages it links nor the code settles. To stop, list the open questions with the assumption the plan makes for each, ask the user to approve or change the plan, and give the branch and the directory. To go on, give the branch and the directory and continue with step 8 in the same turn.
+After the explanation, paste the whole plan into the chat, list the open questions with the assumption the plan makes for each, give the branch and the directory, ask the user to approve or change the plan, and stop. No code is written before the user approves; when they ask for changes, update the plan file, show what changed and ask again.
 
-When the new directory isn't the session's own, the message that hands control back to the user, the plan approval or else the final report, tells them to run the command below themselves to move the session there, and prints it last in its own code block so it copies cleanly:
+When the new directory isn't the session's own, the message asking for approval tells them to run the command below themselves to move the session there, and prints it last in its own code block so it copies cleanly:
 
 ```
 /cd <absolute path of the new directory>
@@ -83,7 +85,7 @@ When the new directory isn't the session's own, the message that hands control b
 
 ## 8. Implement
 
-Once the plan is settled, approved by the user or passed through step 7 without a stop, write its tests first and run them to see them fail, then write the code that makes them pass. Building is done when every command under Done passes: show the commands with their output and write no more code for the plan.
+Once the user approves the plan, write its tests first and run them to see them fail, then write the code that makes them pass. Building is done when every command under Done passes: show the commands with their output and write no more code for the plan.
 
 When a requirement turns out to need a file outside Files, add the file there with the requirement it serves. A file no requirement needs stays untouched, however much it invites improvement.
 
