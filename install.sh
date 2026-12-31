@@ -4,7 +4,7 @@
 # pinned zmx, neovim, the tree-sitter CLI and difftastic, links the Hyprland
 # configs only when Hyprland is present, and registers the zitty Claude Code
 # hooks. On macOS it imports the Vorssaint settings. On both it registers the
-# Claude Code hooks from claude/hooks. On Debian run ./debian.sh (root) first.
+# Claude Code hooks from claude/hooks and schedules the daily retro. On Debian run ./debian.sh (root) first.
 # Safe to re-run. A real file/dir already at a target is moved to <target>.bak
 # first, since `ln -sfn` onto a real directory would link inside it.
 set -eu
@@ -164,6 +164,9 @@ register_claude_hook UserPromptSubmit "~/.claude/hooks/session-title.sh"
 
 case "$(uname -s)" in
   Darwin)
+    link launchd/claude-retro.plist "$HOME/Library/LaunchAgents/claude-retro.plist"
+    launchctl print "gui/$(id -u)/claude-retro" >/dev/null 2>&1 ||
+      launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/claude-retro.plist"
     link karabiner "$HOME/.config/karabiner"
     link "$ZITTY_DIR/current/zitty-macos.conf" "$HOME/.config/kitty/zitty-macos.conf"
     # macOS replaces a symlinked plist on save, so it is imported, and only on a
@@ -203,8 +206,11 @@ case "$(uname -s)" in
     for f in zitty-snapshot.service zitty-snapshot.timer; do
       link "$ZITTY_DIR/current/systemd/$f" "$HOME/.config/systemd/user/$f"
     done
+    for f in claude-retro.service claude-retro.timer; do
+      link "systemd/$f" "$HOME/.config/systemd/user/$f"
+    done
     systemctl --user daemon-reload
-    systemctl --user enable --now zitty-snapshot.timer
+    systemctl --user enable --now zitty-snapshot.timer claude-retro.timer
     ;;
 esac
 

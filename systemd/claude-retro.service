@@ -1,0 +1,6 @@
+[Unit]
+Description=Record what I corrected in newly merged PRs
+
+[Service]
+Type=oneshot
+ExecStart=%h/.claude/skills/retro/scripts/retro.py
