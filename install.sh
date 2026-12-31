@@ -3,7 +3,8 @@
 # release and, when tmux is present, its plugins. On Linux it also installs
 # pinned zmx, neovim, the tree-sitter CLI and difftastic, links the Hyprland
 # configs only when Hyprland is present, and registers the zitty Claude Code
-# hooks. On macOS it imports the Vorssaint settings. On Debian run ./debian.sh (root) first.
+# hooks. On macOS it imports the Vorssaint settings. On both it registers the
+# Claude Code hooks from claude/hooks. On Debian run ./debian.sh (root) first.
 # Safe to re-run. A real file/dir already at a target is moved to <target>.bak
 # first, since `ln -sfn` onto a real directory would link inside it.
 set -eu
@@ -139,6 +140,28 @@ for f in zitty.py zitty_layout.py zitty.conf; do
   link "$ZITTY_DIR/current/$f" "$HOME/.config/kitty/$f"
 done
 
+# register_claude_hook <event> <command>
+# An exact-command match, with ~ and $HOME expanded, keeps re-runs a no-op.
+register_claude_hook() {
+  mkdir -p "$HOME/.claude"
+  [ -f "$HOME/.claude/settings.json" ] || echo '{}' > "$HOME/.claude/settings.json"
+  python3 - "$HOME/.claude/settings.json" "$1" "$2" <<'PY'
+import json, os, sys
+path, event, command = sys.argv[1:]
+def expanded(text):
+    return os.path.expandvars(os.path.expanduser(text.replace('"', "")))
+settings = json.load(open(path, encoding="utf-8"))
+entries = settings.setdefault("hooks", {}).setdefault(event, [])
+if not any(expanded(h.get("command", "")) == expanded(command) for e in entries for h in e.get("hooks", [])):
+    entries.append({"hooks": [{"type": "command", "command": command}]})
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+PY
+}
+register_claude_hook Stop "~/.claude/hooks/check-gate.py"
+register_claude_hook UserPromptSubmit "~/.claude/hooks/session-title.sh"
+
 case "$(uname -s)" in
   Darwin)
     link karabiner "$HOME/.config/karabiner"
@@ -172,23 +195,8 @@ case "$(uname -s)" in
     for f in zitty-host zitty-claude-hook; do
       link "$ZITTY_DIR/current/$f" "$HOME/.local/bin/$f"
     done
-    # Registers zitty's session hooks; an exact-command match keeps re-runs a no-op
-    mkdir -p "$HOME/.claude"
-    [ -f "$HOME/.claude/settings.json" ] || echo '{}' > "$HOME/.claude/settings.json"
-    python3 - "$HOME/.claude/settings.json" <<'PY'
-import json, sys
-path = sys.argv[1]
-settings = json.load(open(path, encoding="utf-8"))
-hooks = settings.setdefault("hooks", {})
-for event, arg in (("SessionStart", "start"), ("SessionEnd", "end")):
-    command = f"~/.local/bin/zitty-claude-hook {arg}"
-    entries = hooks.setdefault(event, [])
-    if not any(h.get("command") == command for e in entries for h in e.get("hooks", [])):
-        entries.append({"hooks": [{"type": "command", "command": command}]})
-with open(path, "w", encoding="utf-8") as f:
-    json.dump(settings, f, indent=2)
-    f.write("\n")
-PY
+    register_claude_hook SessionStart "~/.local/bin/zitty-claude-hook start"
+    register_claude_hook SessionEnd "~/.local/bin/zitty-claude-hook end"
     for f in zitty-linux.conf zitty-home.conf zitty-home.session; do
       link "$ZITTY_DIR/current/$f" "$HOME/.config/kitty/$f"
     done
