@@ -34,6 +34,7 @@ Pass the row's model and effort on every spawn; an omitted effort falls back to 
 These apply to briefs, plans, skills and `CLAUDE.md` alike:
 
 - **Lead with intent.** State the outcome that must hold and what it's for, at a level that stays true if the details turn out wrong. A step or path goes stale the moment the repo differs from what you expected; an agent that knows the intent can still find another way there.
+- **State the requirement as the user gave it.** Whatever follows from it, such as cases it leaves unchanged, existing behaviour that keeps working and the obvious checks, the worker derives itself. Add a limit, edge case or check only when the user named it or the worker would get it wrong without it, because an invented one reads as a real requirement and gets built.
 - **Give the reason.** A rule with its reason generalises; a bare rule gets applied literally or not at all.
 - **Write calmly.** Emphasis written for older models makes current ones overtrigger: "Use this tool when…" beats "CRITICAL: you MUST…".
 - **Examples steer hard.** The model copies them closely, typos and tense included; give three to five varied ones in `<example>` tags, or none.
@@ -41,12 +42,12 @@ These apply to briefs, plans, skills and `CLAUDE.md` alike:
 
 ## The brief
 
-The worker never saw this conversation, so the brief is its whole world. Every brief carries:
+The worker never saw this conversation, so the brief is its whole world. Every brief carries these, and drops the limits when there are none:
 
 - The intent: the outcome that must be true at the end and what it's for, in one or two sentences that name no file or step.
-- The limits: files to leave alone, behaviour that must not change, decisions the user already made. These hold even when the approach changes.
+- The limits the user set or the repo wouldn't reveal: files to leave alone, behaviour that must not change, decisions already made. These hold even when the approach changes.
 - What you know now: the files you expect to change and existing patterns to follow, by path. This saves the worker a search, and it yields to the intent when the repo disagrees.
-- The completion criterion, checkable and exhaustive ("every caller of `Parse` updated"), and the exact command that checks it.
+- The completion criterion, checkable and covering all of what was asked and nothing beyond it ("every caller of `Parse` updated"), and the exact command that checks it.
 - What to return, such as "the report and the file list".
 
 End every coding brief with this block, unchanged:
