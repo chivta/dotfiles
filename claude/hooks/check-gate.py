@@ -12,6 +12,8 @@ STATE_FILE = "claude-check-gate.json"
 STATE_VERSION = 5
 INITIAL_IMPLEMENTATION_LINES = 1
 DEVELOPMENT_LINES = 100
+OPT_IN_CONFIG = "claude.checkGate"
+LONG_LIVED_BRANCHES = ("main", "master", "stage", "develop")
 NON_CODE_EXTENSIONS = ("json", "md", "yaml", "yml", "txt", "toml", "ini", "csv", "xml", "lock", "sum")
 BELL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bell.sh")
 
@@ -35,9 +37,9 @@ STOPPED_TASK_PREFIX = "Successfully stopped task"
 TASK_NOTIFICATION_ID = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task-id>")
 
 MSG_BLOCK = (
-    "This branch's plan is in force and this turn did real development on it, but these checks "
-    "haven't run on it yet: {missing}. Run them as step 10 of the new-task skill describes, fix what they "
-    "find, rerun the plan's Done commands, then stop."
+    "This branch got real development, but these checks haven't run on it yet: {missing}. Run them as step 10 of "
+    "~/.claude/skills/new-task/SKILL.md describes, fix what they find, rerun the plan's Done commands, or the "
+    "repo's tests and linter when the branch has no plan, then stop."
 )
 
 
@@ -49,6 +51,11 @@ def git(directory, *args, env=None):
 def has_files_section(plan_path):
     with open(plan_path, encoding="utf-8") as f:
         return FILES_HEADING in f.read().splitlines()
+
+
+def opted_in(top, branch):
+    enabled = git(top, "config", "--type=bool", "--default=false", OPT_IN_CONFIG) == "true"
+    return enabled and branch not in LONG_LIVED_BRANCHES
 
 
 def lines_between(top, old, new):
@@ -183,7 +190,8 @@ def handle(data):
         return None
     plan_rel = os.path.join(PLAN_DIR, branch + PLAN_SUFFIX)
     plan_path = os.path.join(top, plan_rel)
-    if not os.path.isfile(plan_path) or not has_files_section(plan_path):
+    planned = os.path.isfile(plan_path) and has_files_section(plan_path)
+    if not planned and not opted_in(top, branch):
         return None
 
     state_path = os.path.join(top, git(top, "rev-parse", "--git-dir"), STATE_FILE)
@@ -215,7 +223,8 @@ def handle(data):
 
     checked_head = state["checked_head"]
     written = written_lines(top, branch, checked_head)
-    if written < (DEVELOPMENT_LINES if checked_head else INITIAL_IMPLEMENTATION_LINES):
+    initial = planned and not checked_head
+    if written < (INITIAL_IMPLEMENTATION_LINES if initial else DEVELOPMENT_LINES):
         return allow(head if checked_head else None)
     same_session = state["session_id"] == data["session_id"]
     found = recorded_checks(lines[state["transcript_line"] if same_session else 0:])
