@@ -36,7 +36,7 @@ TASK_NOTIFICATION_ID = re.compile(r"<task-notification>.*?<task-id>([^<]+)</task
 
 MSG_BLOCK = (
     "This branch's plan is in force and this turn did real development on it, but these checks "
-    "haven't run on it yet: {missing}. Run them as step 10 of the new-task skill describes, fix what they "
+    "haven't run on it yet: {missing}. Run them as step 8 of the new-task skill describes, fix what they "
     "find, rerun the plan's Done commands, then stop."
 )
 
